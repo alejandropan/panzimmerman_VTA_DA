@@ -146,7 +146,7 @@ if pending:
             summary = ns["compare_models"](ns["LASER_ONLY_ABB"])
             summary["ses"] = (summary["ses"]
                               .str.removeprefix(ns["ROOT_FOLDER"])
-                              .str.removesuffix("\\alf"))
+                              .str.removesuffix(os.sep + "alf"))
             summary.to_csv(comparison_out, index=False, compression="gzip")
             report(comparison_out)
             print(f"    {len(summary)} rows")

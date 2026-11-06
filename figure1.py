@@ -26,6 +26,7 @@ saved as editable text (pdf.fonttype 42) so it can still be adjusted in Illustra
 # ============================================================================
 # Imports and configuration
 # ============================================================================
+import os
 import warnings
 from pathlib import Path
 
@@ -39,15 +40,16 @@ from scipy.stats import zscore
 # --- Paths -------------------------------------------------------------------
 # Everything the script reads or writes is declared here. To run this on a
 # different machine, edit only this block.
-ROOT_FOLDER = r"\\cup.princeton.edu\witten\Alex\Data\Subjects"
+ON_CLUSTER = os.name != "nt"
+WITTEN = Path("/jukebox/witten") if ON_CLUSTER else Path(r"\\cup.princeton.edu\witten")
+ROOT_FOLDER = str(WITTEN / "Alex" / "Data" / "Subjects")
 PAPER_DIR = (Path(__file__).resolve().parent if "__file__" in globals()
              else Path.cwd())
 FORGETTING_FIT_SUMMARY = (PAPER_DIR / "data" / "stan_fits"
                           / "standard_w_forgetting" / "output" / "summary.csv")
 if not FORGETTING_FIT_SUMMARY.is_file():
-    FORGETTING_FIT_SUMMARY = Path(
-        r"\\cup.princeton.edu\witten\Alex\Data\ephys_bandit\laser_stan_fits"
-        r"\standard_w_forgetting\output\summary.csv")
+    FORGETTING_FIT_SUMMARY = (WITTEN / "Alex" / "Data" / "ephys_bandit" / "laser_stan_fits"
+                              / "standard_w_forgetting" / "output" / "summary.csv")
 SAVE_DIR = PAPER_DIR
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 # Analyses that are not in the manuscript are kept, but written somewhere they
@@ -294,7 +296,7 @@ def compare_models(sessions, root_folder=ROOT_FOLDER, models=MODELS):
     for ses in sessions:
         # Note: LASER_ONLY_ABB entries begin with a separator, so concatenate
         # rather than using os.path.join.
-        ses_path = root_folder + ses + r"\alf"
+        ses_path = root_folder + ses + os.sep + "alf"
         for prefix, meta in models.items():
             prediction_file = Path(ses_path) / f"{prefix}_median_choice_prediction.npy"
             if not prediction_file.exists():
@@ -619,7 +621,7 @@ def prepare_example_session(session_path, beta_scale=True):
         `plot_example_action_values`.
     """
     example = alf(session_path).to_df()
-    example_params = pd.read_pickle(session_path + r"\alf\forgettingmodel_params.pkl")
+    example_params = pd.read_pickle(os.path.join(session_path, "alf", "forgettingmodel_params.pkl"))
 
     example["choice_r"] = 1 * (example["choice"] == 1)
     example["choice_l"] = 1 * (example["choice"] == -1)
@@ -627,7 +629,7 @@ def prepare_example_session(session_path, beta_scale=True):
     # VTA DA stimulation was delivered on rewarded trials in laser blocks, and
     # only counted when the animal actually consumed it.
     laser_consumed = 1 * (
-        np.load(session_path + r"\alf\_ibl_trials.feedbackTypeConsumed.npy") > 0
+        np.load(os.path.join(session_path, "alf", "_ibl_trials.feedbackTypeConsumed.npy")) > 0
     )
     stim = example["outcome"] * (1 * (example["opto_block"] != 1)) * laser_consumed # * opto_block legacy from when there was different types of blocks
     example["stim_r"] = stim * example["choice_r"]

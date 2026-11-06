@@ -175,6 +175,11 @@ def load_posterior(folder):
     if len(objects):
         raise RuntimeError(f"non-numeric columns (parse failure): "
                            f"{objects.index.tolist()[:10]}")
+    multi = [c for c in output.columns if len(re.findall(r"\.\d+", c)) > 1]
+    if multi:
+        output = output.drop(columns=multi)
+        print(f"      dropped {len(multi)} multi-index columns "
+              f"{sorted({c.split('.')[0] for c in multi})}")
     output.columns = bracketize(list(output.columns))
     return output
 
