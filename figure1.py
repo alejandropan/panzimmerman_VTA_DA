@@ -57,7 +57,6 @@ EXPLORATORY_DIR.mkdir(parents=True, exist_ok=True)
 
 from ephys_alf_summary import alf, LASER_ONLY_ABB
 from model_comparison_accu import (                                    
-    phi_approx,
     load_data_reduced,
     make_stan_data_reduced,
     load_sim_data_reduced,
@@ -136,7 +135,7 @@ GAMMA_FORGET = r"$\gamma_{forget}$"
 # "reward" the betas and alphas refer to is the VTA DA stimulation: `beta_ses` is
 # the symbol printed as beta_rew. The `standard_w_forgetting` fit used for Fig. 1
 # contains `beta_ses` (not `laser_ses`), and its alphas are already on the unit
-# interval, so `plot_params_reduced` is called with the default `phi_a=False`.
+# interval.
 PARAM_LABELS = {
     "beta_ses": BETA_REW,
     "stay_ses": BETA_STAY,
@@ -546,15 +545,13 @@ def plot_transition(data, color):
     sns.despine()
 
 
-def plot_params_reduced(saved_params, standata, phi_a=False):
+def plot_params_reduced(saved_params, standata):
     """
     Fig. 1j - distribution of best-fit model parameters across sessions.
 
     Args:
         saved_params: Stan summary table with `name` and `Mean` columns.
         standata: Stan data dict, used to drop padding (dud) sessions.
-        phi_a: If True, map learning-rate parameters through the phi
-            approximation to return them to the unit interval.
 
     Returns:
         Tidy DataFrame of per-session parameter estimates that was plotted.
@@ -588,10 +585,6 @@ def plot_params_reduced(saved_params, standata, phi_a=False):
             f"pooled into a single violin: {collisions.to_dict()}. "
             f"Split them in PARAM_LABELS if that is not intended."
         )
-
-    if phi_a:
-        is_alpha = params["parameter"].str.contains(r"alpha|\u03b1", regex=True)
-        params.loc[is_alpha, "Mean"] = phi_approx(params.loc[is_alpha, "Mean"] / np.sqrt(2))
 
     fig, ax = plt.subplots(1, 2, figsize=(4.5, 2.6))
     for axis, group, title in zip(
