@@ -52,10 +52,6 @@ if not FORGETTING_FIT_SUMMARY.is_file():
                               / "standard_w_forgetting" / "output" / "summary.csv")
 SAVE_DIR = PAPER_DIR
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
-# Analyses that are not in the manuscript are kept, but written somewhere they
-# cannot be mistaken for a figure panel.
-EXPLORATORY_DIR = SAVE_DIR / "exploratory"
-EXPLORATORY_DIR.mkdir(parents=True, exist_ok=True)
 
 from ephys_alf_summary import alf, LASER_ONLY_ABB
 from model_comparison_accu import (                                    
@@ -806,25 +802,3 @@ save_panel("fig1i_transition_plot.pdf")
 # ============================================================================
 params = plot_params_reduced(model_forgetting, standata)
 save_panel("fig1j_model_parameters.pdf")
-
-
-# %%
-# ============================================================================
-# Exploratory - not in the manuscript
-# ============================================================================
-# Chosen action value vs. decision time. This panel is not in Figure 1 or in any
-# Extended Data figure; Extended Data Fig. 10a shows decision time split by
-# outcome, not by Q-chosen decile. Delete this cell if it is not needed.
-fulldf["qchosen"] = np.where(fulldf["bchoice"] == 1, fulldf["fQR"], fulldf["fQL"])
-fulldf["qchosen_decile"] = pd.qcut(fulldf["qchosen"], 10, labels=np.arange(10))
-
-fig, ax = plt.subplots(figsize=(2.6, 2.6))
-sns.lineplot(
-    data=fulldf.groupby(["ses_id", "qchosen_decile"])["zdecision_time"].mean().reset_index(),
-    x="qchosen_decile", y="zdecision_time", errorbar="se", color=COLOR_BAR,
-)
-plt.ylabel("Decision Time (σ)")
-plt.xlabel("$Q^{chosen}$ Percentile")
-plt.xticks([0, 4, 9], ["10", "50", "100"])
-sns.despine()
-save_panel("qchosen_decision_time.pdf", directory=EXPLORATORY_DIR)
