@@ -1,10 +1,10 @@
 """
-Extended Data Figure 11 - The Conditioned Reinforcer model is recoverable and
+Extended Data Figure 9 - The Conditioned Reinforcer model is recoverable and
 reproduces the mice's behavior.
 
 Panels produced, in manuscript order:
     11b  fitted initialization parameters
-    11c  latent-trajectory recovery, Fisher-z mean per-session r
+    11c  latent-trajectory recovery, per-session r (box plots)
     11d  parameter recovery, behaviour fit against simulation fit
     11e  decision-variable similarity, Model 1 against Model 6
     11f  PSIS-LOO model comparison, all six models
@@ -38,7 +38,8 @@ from scipy.stats import pearsonr, sem
 
 from figure6_data import (BASELINE_TRIALS, FS_LABEL, FS_LEGEND, FS_TITLE,
                           LINE_WIDTH, MODEL_COLOR, MODEL_NAME, MODE_COLORS,
-                          MOUSE_COLOR, PAPER_DIR, STAN_ROOT, SUBJECTS_ROOT,
+                          MOUSE_COLOR, PAPER_DIR, PARAM_GROUPS, STAN_ROOT,
+                          SUBJECTS_ROOT,
                           WINDOW, apply_style, bracket,
                           inv_logit, lick_detect_wilcoxon,
                           load_mouse_sessions, load_pkl, load_recovery_data,
@@ -46,9 +47,10 @@ from figure6_data import (BASELINE_TRIALS, FS_LABEL, FS_LEGEND, FS_TITLE,
                           paired_performance, param_violins, partial_corr,
                           regression_panel, run_manipulation_simulations,
                           save_panel, seqac_params_long, session_alf_path,
-                          session_path, simulate_seqac, stan_grid, stars,
-                          verify_grid)
+                          p_label, session_path, simulate_seqac, stan_grid,
+                          stars, verify_grid)
 from ephys_alf_summary import LASER_ONLY_ABB, alf
+from source_data import add_panel
 
 # One PDF per panel, beside the other figures of the paper.
 SAVE_DIR = PAPER_DIR
@@ -66,7 +68,7 @@ SIM_FILES = {'c': 'c_sim.npy', 'o': 'o_sim.npy', 'l': 'l_sim.npy'}
 
 # --- Panel f: the LOO comparison --------------------------------------------
 # The six-model table. `compute_loo_comparison.py` writes both this and the
-# five-model one Extended Data Fig. 2a uses; dropping a model changes no other
+# five-model one Extended Data Fig. 1a uses; dropping a model changes no other
 # model's elpd, se or dse, so the two are the same statistics plotted twice.
 LOO_COMPARISON_CSV = (STAN_ROOT / "loo_results" / "loo_comparison_6models.csv")
 LOO_XTICKS = [-11000, -10900, -10800]
@@ -124,7 +126,7 @@ IDENTITY_COLOR = '#B4B4B4'
 # Panel c. The latents, in the order the published panel draws them.
 LATENTS = [('V_cs', r'$V(S_{cs})$'), ('V_choice', r'$V(S_{choice})$'),
            ('pi_lick', r'$\pi(lick)$'), ('pi_choice', r'$\pi(choice)$')]
-C_YLIM = (0, 1.08)
+C_YLIM = (0.8, 1.01)
 C_BAR_COLOR = '0.65'
 
 # --- Panels e, h, i: panel constants ----------------------------------------
@@ -429,7 +431,7 @@ def build_params(means, NS, NSxNSESS):
 
 # %%
 # ============================================================================
-# Panel c - the forward pass and the Fisher-z average
+# Panel c - the forward pass
 # ============================================================================
 def forward_pass(sim, params, ms_i):
     """
@@ -517,34 +519,6 @@ def session_correlation(a, b):
     return float(pearsonr(a, b)[0])
 
 
-def fisher_bar(correlations):
-    """
-    The Fisher-z mean of a set of Pearson r, with a one-SE interval.
-
-    Averaging r directly is biased; averaging arctanh(r) is not. The interval
-    is the empirical SE across sessions in z space, transformed back, so it is
-    asymmetric on the r scale.
-
-    Args:
-        correlations: Per-session Pearson r.
-
-    Returns:
-        `{'mean', 'low', 'high', 'err_low', 'err_high', 'n'}` on the r scale.
-    """
-    values = np.asarray(correlations, float)
-    values = values[np.isfinite(values)]
-    if values.size == 0:
-        raise ValueError("no session gave a finite correlation")
-    z = np.arctanh(np.clip(values, -0.999999, 0.999999))
-    mean_z = float(np.mean(z))
-    se_z = (float(np.std(z, ddof=1) / np.sqrt(values.size))
-            if values.size > 1 else 0.0)
-    mean, low, high = (float(np.tanh(mean_z)), float(np.tanh(mean_z - se_z)),
-                       float(np.tanh(mean_z + se_z)))
-    return {'mean': mean, 'low': low, 'high': high, 'err_low': mean - low,
-            'err_high': high - mean, 'n': int(values.size)}
-
-
 # %%
 # ============================================================================
 # Panel n - smoothing
@@ -620,7 +594,7 @@ def build_lick_table(sessions=LASER_ONLY_ABB, prefix=L_PREFIX):
         `(table, audit)`. The table carries `session` and `mouse`; the audit
         has one row per attempted session with why it was kept or dropped.
     """
-    cache = PAPER_DIR / "data" / "extended_data_figure11" / "lick_table.csv.gz"
+    cache = PAPER_DIR / "data" / "extended_data_figure9" / "lick_table.csv.gz"
     if cache.exists():
         table = pd.read_csv(cache)
         return table, pd.DataFrame({'session': table['session'].unique(),
@@ -886,27 +860,30 @@ sim_df = simulate_seqac(standata, pk)
 
 # %%
 # ============================================================================
-# Fig. ED11b - fitted initialization parameters
+# Fig. ED9b - fitted initialization parameters
 # ============================================================================
-print("\n#### ED Fig 11b  initialization parameters")
+print("\n#### ED Fig 9b  initialization parameters")
 fig, axes = plt.subplots(1, 2, figsize=(1.9, 2.0))
 param_violins(params, ['Critic init.', 'Actor init.'], axes, ylabel=None)
 fig.suptitle('Initialization Parameters', fontsize=FS_TITLE, y=1.14)
 fig.subplots_adjust(wspace=0.8)
-save_panel(fig, 'figED11b_initialization.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9b_initialization.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "b",
+          params[params['parameter'].isin(PARAM_GROUPS['Critic init.']
+                                          + PARAM_GROUPS['Actor init.'])])
 
 
 # %%
 # ============================================================================
 # Session grid and the recovery summaries - needed by panels c and d
 # ============================================================================
-print("\n#### ED Fig 11 c,d  session grid (from the frozen STAN_ORDER)")
+print("\n#### ED Fig 9 c,d  session grid (from the frozen STAN_ORDER)")
 _, NT_all, sub_idx, sess_idx, NS, NSESS, NSxNSESS = stan_grid(pk['raw'])
 real = NT_all > 0
 print(f"    {NS} mice x {NSESS} slots = {NSxNSESS}, "
       f"{int(real.sum())} real sessions")
 
-print("\n#### ED Fig 11 c,d  summaries")
+print("\n#### ED Fig 9 c,d  summaries")
 behaviour = load_means(BEHAVIOUR_SUMMARY)
 recovered = load_means(RECOVERY_SUMMARY)
 check_columns(behaviour, 'the behaviour fit')
@@ -915,9 +892,9 @@ check_columns(recovered, 'the recovery fit')
 
 # %%
 # ============================================================================
-# Fig. ED11c - latent-trajectory recovery
+# Fig. ED9c - latent-trajectory recovery
 # ============================================================================
-print("\n#### ED Fig 11c  latent-trajectory recovery")
+print("\n#### ED Fig 9c  latent-trajectory recovery")
 sim = {'NT_all': NT_all, 'sub_idx': sub_idx, 'sess_idx': sess_idx}
 for key, filename in SIM_FILES.items():
     path = RECOVERY_DIR / filename
@@ -942,47 +919,50 @@ for ms_i in range(NSxNSESS):
         per_session[name].append(session_correlation(from_behaviour[name],
                                                      from_recovery[name]))
 
-bars = [fisher_bar(per_session[name]) for name, _ in LATENTS]
-for (name, _), bar in zip(LATENTS, bars):
-    print(f"    {name:10s} r={bar['mean']:.3f} "
-          f"(-{bar['err_low']:.3f}/+{bar['err_high']:.3f} SE, n={bar['n']})")
+recovery = [np.asarray(per_session[name], dtype=float) for name, _ in LATENTS]
+recovery = [values[np.isfinite(values)] for values in recovery]
+for (name, _), values in zip(LATENTS, recovery):
+    print(f"    {name:10s} median r={np.median(values):.3f} "
+          f"(IQR {np.percentile(values, 25):.3f}-{np.percentile(values, 75):.3f}, "
+          f"10th-90th {np.percentile(values, 10):.3f}-{np.percentile(values, 90):.3f}, "
+          f"min {values.min():.3f}, n={values.size})")
 
 fig, ax = plt.subplots(figsize=(1.9, 2.1))
 x = np.arange(len(LATENTS))
-ax.bar(x, [b['mean'] for b in bars],
-       yerr=np.array([[b['err_low'] for b in bars],
-                      [b['err_high'] for b in bars]]),
-       capsize=3, width=0.7, color=C_BAR_COLOR, edgecolor='black',
-       lw=LINE_WIDTH)
-
-for position, bar in zip(x, bars):
-    ax.text(position, 0.04, f"{bar['mean']:.3f} (n={bar['n']})",
-            rotation=90, ha='center', va='bottom', fontsize=FS_LEGEND)
-
+ax.boxplot(recovery, positions=x, widths=0.6, whis=(10, 90), showfliers=False,
+           patch_artist=True,
+           boxprops=dict(facecolor=C_BAR_COLOR, edgecolor='black',
+                         lw=LINE_WIDTH),
+           medianprops=dict(color='black', lw=LINE_WIDTH),
+           whiskerprops=dict(color='black', lw=LINE_WIDTH),
+           capprops=dict(color='black', lw=LINE_WIDTH))
 ax.axhline(1.0, color='grey', ls=':', lw=0.8)
 ax.set_xticks(x)
 ax.set_xticklabels([label for _, label in LATENTS], rotation=45, ha='right',
                    fontsize=7)
-ax.set_ylim(*C_YLIM)
+lowest_whisker = min(np.percentile(values, 10) for values in recovery)
+ax.set_ylim(min(C_YLIM[0], np.floor(lowest_whisker * 10) / 10), C_YLIM[1])
 ax.set_ylabel('trajectory recovery\n(Pearson r generating\nvs recovered)',
               fontsize=FS_LABEL)
-ax.set_title('Latent-trajectory recovery\n'
-             'Fisher-z mean per-session r ± SE', fontsize=FS_LEGEND)
 sns.despine(ax=ax)
-save_panel(fig, 'figED11c_trajectory_recovery.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9c_trajectory_recovery.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "c",
+          pd.DataFrame(per_session).assign(
+              stan_session=[i for i in range(NSxNSESS) if NT_all[i] > 0]))
 
 
 # %%
 # ============================================================================
-# Fig. ED11d - parameter recovery
+# Fig. ED9d - parameter recovery
 # ============================================================================
-print("\n#### ED Fig 11d  parameter recovery")
+print("\n#### ED Fig 9d  parameter recovery")
 rows = D_GROUPS[-1][0] + int(np.ceil(
     len([p for p in RECOVERY_PARAMS if p['scope'] == 'session']) / D_COLUMNS))
 fig, axes = plt.subplots(rows, D_COLUMNS,
                          figsize=(1.55 * D_COLUMNS, 1.55 * rows))
 axes = np.atleast_1d(axes).ravel()
 
+recovery_source = []
 for ax, param in zip(axes, RECOVERY_PARAMS):
     n = NS if param['scope'] == 'mouse' else NSxNSESS
     x = vector(behaviour, param['name'], n)
@@ -996,6 +976,10 @@ for ax, param in zip(axes, RECOVERY_PARAMS):
 
     r = session_correlation(x, y)
     print(f"    {param['name']:24s} r={r:+.3f}  n={len(x)}")
+    recovery_source.append(pd.DataFrame({'parameter': param['name'],
+                                         'scope': param['scope'],
+                                         'behaviour_fit': x,
+                                         'simulation_fit': y}))
 
     ax.scatter(x, y, s=6, color=POINT_COLOR, edgecolor='none')
     low, high = float(min(x.min(), y.min())), float(max(x.max(), y.max()))
@@ -1034,15 +1018,16 @@ for (row, stop), (_, caption) in zip(group_rows, D_GROUPS):
     fig.text(0.015, (top + bottom) / 2, f"{caption}\n(n = {count})",
              rotation=90, ha='left', va='center', fontsize=FS_LEGEND)
 
-save_panel(fig, 'figED11d_parameter_recovery.pdf', save_dir=SAVE_DIR,
+save_panel(fig, 'figED9d_parameter_recovery.pdf', save_dir=SAVE_DIR,
            tight=False)
+add_panel("Extended Data Fig. 9", "d", pd.concat(recovery_source, ignore_index=True))
 
 
 # %%
 # ============================================================================
-# Fig. ED11e - decision-variable similarity
+# Fig. ED9e - decision-variable similarity
 # ============================================================================
-print("\n#### ED Fig 11e  decision-variable similarity")
+print("\n#### ED Fig 9e  decision-variable similarity")
 mean_r, sem_r, n_r, labels = decision_variable_corrs(mouse_df)
 
 # The published matrix is the strict lower triangle, so the empty first row
@@ -1066,7 +1051,13 @@ ax.set_title(DECISION_TITLE, fontsize=FS_LEGEND)
 colorbar = ax.collections[0].colorbar
 colorbar.ax.tick_params(labelsize=5)
 colorbar.ax.yaxis.label.set_size(5.5)
-save_panel(fig, 'figED11e_decision_variables.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9e_decision_variables.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "e",
+          pd.DataFrame([{'variable_1': labels[i].replace('\n', ' '),
+                         'variable_2': labels[j].replace('\n', ' '),
+                         'mean_r': mean_r[i, j], 'sem_r': sem_r[i, j],
+                         'n_sessions': n_r[i, j]}
+                        for i in range(1, len(labels)) for j in range(i)]))
 
 for i in range(1, len(labels)):
     for j in range(i):
@@ -1077,31 +1068,32 @@ for i in range(1, len(labels)):
 
 # %%
 # ============================================================================
-# Fig. ED11f - PSIS-LOO model comparison, all six models
+# Fig. ED9f - PSIS-LOO model comparison, all six models
 # ============================================================================
-print("\n#### ED Fig 11f  PSIS-LOO model comparison")
+print("\n#### ED Fig 9f  PSIS-LOO model comparison")
 if not LOO_COMPARISON_CSV.exists():
     raise FileNotFoundError(
         f"{LOO_COMPARISON_CSV} not found. `compute_loo_comparison.py` writes "
-        "it alongside the five-model table Extended Data Fig. 2a reads; run "
+        "it alongside the five-model table Extended Data Fig. 1a reads; run "
         "that once.")
 loo_comparison = pd.read_csv(LOO_COMPARISON_CSV, index_col="model")
 if len(loo_comparison) != 6:
     raise ValueError(
         f"{LOO_COMPARISON_CSV} holds {len(loo_comparison)} models, expected 6. "
         "This panel is the comparison WITH the Conditioned Reinforcer; the "
-        "five-model table is Extended Data Fig. 2a's.")
+        "five-model table is Extended Data Fig. 1a's.")
 print(loo_comparison.round(2).to_string())
 
 fig = plot_loo(loo_comparison)
-save_panel(fig, 'figED11f_loo_comparison.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9f_loo_comparison.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "f", loo_comparison.reset_index())
 
 
 # %%
 # ============================================================================
-# Fig. ED11g - win-stay, mice against the model
+# Fig. ED9g - win-stay, mice against the model
 # ============================================================================
-print("\n#### ED Fig 11g  return probability after CS- and CS+")
+print("\n#### ED Fig 9g  return probability after CS- and CS+")
 fig, axes = plt.subplots(1, 2, figsize=(2.2, 2.0), sharey=True)
 for ax, table, colour, title in [
         (axes[0], repeat_after_outcome(mouse_choice), 'gray', 'Mouse'),
@@ -1124,15 +1116,20 @@ for ax, table, colour, title in [
     ax.set_ylabel('')
     sns.despine(ax=ax)
 axes[0].set_ylabel('Return probability', fontsize=FS_LABEL)
-save_panel(fig, 'figED11g_return_probability.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9g_return_probability.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "g",
+          pd.concat([repeat_after_outcome(mouse_choice).assign(source='mouse'),
+                     repeat_after_outcome(sim_df).assign(source='model')],
+                    ignore_index=True)[['source', 'id', 'after_cs', 'repeat']])
 
 
 # %%
 # ============================================================================
-# Fig. ED11h - action selection
+# Fig. ED9h - action selection
 # ============================================================================
-print("\n#### ED Fig 11h  P(right) against the propensity decile")
+print("\n#### ED Fig 9h  P(right) against the propensity decile")
 fig, ax = plt.subplots(figsize=(2.0, 2.0))
+action_source = []
 for df, column, colour, label in [
         (sim_df, 'pi_choice', MODEL_COLOR, 'Model'),
         (mouse_choice, 'pi_choice_tf', MOUSE_COLOR, 'Mouse')]:
@@ -1141,6 +1138,7 @@ for df, column, colour, label in [
                                duplicates='drop')
     per_decile = (usable.groupby(['id', 'decile'], observed=True)['bchoice']
                   .mean().reset_index())
+    action_source.append(per_decile.assign(source=label))
     print(f"    {label}: {per_decile['id'].nunique()} sessions, "
           f"{per_decile['decile'].nunique()} bins")
     sns.lineplot(data=per_decile, x='decile', y='bchoice', errorbar='se',
@@ -1151,20 +1149,26 @@ ax.set_ylabel('P(Right)', fontsize=FS_LABEL)
 ax.set_xlabel('Relative value decile', fontsize=FS_LABEL)
 ax.legend(frameon=False, fontsize=FS_LEGEND)
 sns.despine(ax=ax)
-save_panel(fig, 'figED11h_action_selection.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9h_action_selection.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "h",
+          pd.concat(action_source, ignore_index=True)
+          [['source', 'id', 'decile', 'bchoice']]
+          .rename(columns={'bchoice': 'p_right'}))
 
 
 # %%
 # ============================================================================
-# Fig. ED11i - block switches
+# Fig. ED9i - block switches
 # ============================================================================
-print("\n#### ED Fig 11i  P(high) around block switches")
+print("\n#### ED Fig 9i  P(high) around block switches")
 fig, ax = plt.subplots(figsize=(2.2, 2.0))
+switch_source = []
 for df, colour, label in [(sim_df, MODEL_COLOR, 'Model'),
                           (mouse_choice, MOUSE_COLOR, 'Mouse')]:
     long = trials_from_switch(df.assign(_right=df['bchoice']), '_right')
     per_position = (long.groupby(['id', 't_w_block'])['high'].mean()
                     .reset_index())
+    switch_source.append(per_position.assign(source=label))
     print(f"    {label}: {per_position['id'].nunique()} sessions")
     sns.lineplot(data=per_position, x='t_w_block', y='high', errorbar='se',
                  err_style='bars', color=colour, label=label, ax=ax)
@@ -1176,14 +1180,21 @@ ax.set_ylabel('P(High Rew. Prob. Choice)', fontsize=FS_LABEL)
 ax.set_xlabel('Trials from block switch', fontsize=FS_LABEL)
 ax.legend(frameon=False, fontsize=FS_LEGEND)
 sns.despine(ax=ax)
-save_panel(fig, 'figED11i_block_switch.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9i_block_switch.pdf', save_dir=SAVE_DIR)
+switch_table = (pd.concat(switch_source, ignore_index=True)
+                [['source', 'id', 't_w_block', 'high']]
+                .rename(columns={'t_w_block': 'trials_from_switch',
+                                 'high': 'p_high'}))
+add_panel("Extended Data Fig. 9", "i",
+          switch_table.loc[switch_table['trials_from_switch']
+                           .between(*TRANSITION_XLIM)])
 
 
 # %%
 # ============================================================================
-# Fig. ED11j - predicted P(lick) on licked and unlicked CS+ trials
+# Fig. ED9j - predicted P(lick) on licked and unlicked CS+ trials
 # ============================================================================
-print("\n#### ED Fig 11j  predicted P(lick), skipped against collected")
+print("\n#### ED Fig 9j  predicted P(lick), skipped against collected")
 piv, lick = lick_detect_wilcoxon(mouse_df)
 print(f"    {lick['n']} sessions; median skip {lick['median_skip']:.4f}, "
       f"median collect {lick['median_collect']:.4f}")
@@ -1206,17 +1217,20 @@ ax.set_xlim(-0.3, 1.3)
 ax.set_ylim(max(0.0, float(piv.to_numpy().min()) - 0.05), top + 0.05)
 ax.set_ylabel('P(Lick)', fontsize=FS_LABEL)
 sns.despine(ax=ax)
-save_panel(fig, 'figED11j_lick_detection.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9j_lick_detection.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "j",
+          piv.rename(columns={0: 'cs_plus_no_lick', 1: 'cs_plus_lick'})
+          .rename_axis(index='session', columns=None).reset_index())
 
 
 # %%
 # ============================================================================
-# Fig. ED11l - V(S_CS+) against observed licking, within session
+# Fig. ED9l - V(S_CS+) against observed licking, within session
 # ============================================================================
 # The only panel here that needs R. If rpy2 or lme4 is missing the figure is
 # still drawn, without the p-value in its title, and the cell says so rather
 # than failing - so the other eleven panels remain runnable anywhere.
-print("\n#### ED Fig 11l  V(S_CS+) against the observed lick")
+print("\n#### ED Fig 9l  V(S_CS+) against the observed lick")
 lick_table, lick_audit = build_lick_table()
 
 try:
@@ -1262,10 +1276,11 @@ ax.errorbar(lick_summary['x'], lick_summary['y'],
 ax.set_xlabel('$V(S_{CS+})$\nsession-centered', fontsize=FS_LABEL)
 ax.set_ylabel('Observed lick\nsession-centered', fontsize=FS_LABEL)
 if lick_fit is not None:
-    ax.set_title(f"{stars(lick_fit['p'])}  p={lick_fit['p']:.2g}",
+    ax.set_title(p_label(lick_fit['p']),
                  fontsize=FS_TITLE)
 sns.despine(ax=ax)
-save_panel(fig, 'figED11l_vcs_lick.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9l_vcs_lick.pdf', save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "l", per_session_bins)
 
 
 # %%
@@ -1282,11 +1297,11 @@ sims = run_manipulation_simulations(pk, run_extended=True)
 
 # %%
 # ============================================================================
-# Fig. ED11k - fitted V(CS) initialization against the fraction of CS+ skipped
+# Fig. ED9k - fitted V(CS) initialization against the fraction of CS+ skipped
 # ============================================================================
 # Drawn twice: against the skip rate from the intact simulation and against the
 # mice's own skip rate over the same sessions. Both are kept.
-print("\n#### ED Fig 11k  V(CS) initialization against skipped CS+")
+print("\n#### ED Fig 9k  V(CS) initialization against skipped CS+")
 between = sims['intact'].dropna(subset=['skip_rate', 'V_cs_init',
           'pi_lick_init']).copy() # Currently all sessions pass
 between = between.merge(observed_skip_rate(mouse_df), on='session',
@@ -1298,15 +1313,14 @@ if missing:
                      "disagree")
 
 for column, name, filename in [
-        ('skip_rate', 'simulated', 'figED11k_between_session_simulated.pdf'),
+        ('skip_rate', 'simulated', 'figED9k_between_session_simulated.pdf'),
         ('observed_skip_rate', 'observed',
-         'figED11k_between_session_observed.pdf')]:
+         'figED9k_between_session_observed.pdf')]:
     r, p = partial_corr(between, 'V_cs_init', column, ['pi_lick_init'])
     plain = pearsonr(between['V_cs_init'], between[column])
     print(f"    {name}: n={len(between)}  partial r={r:+.3f} p={p:.3g}  "
           f"(unadjusted r={plain[0]:+.3f} p={plain[1]:.3g})")
-    # Below 1e-4 the published panel reports a bound rather than the value.
-    reported = f"{stars(p)}p<0.0001" if p < 1e-4 else f"p={p:.3g}"
+    reported = p_label(p)
 
     fig, ax = plt.subplots(figsize=(2.0, 2.0))
     regression_panel(ax, between['V_cs_init'], between[column],
@@ -1317,13 +1331,17 @@ for column, name, filename in [
                      annotation=(f"partial r={r:.2f}, {reported}\n"
                                  f"(control $\\pi_0^{{lick}}$)"))
     save_panel(fig, filename, save_dir=SAVE_DIR)
+add_panel("Extended Data Fig. 9", "k",
+          between[['session', 'mouse', 'V_cs_init', 'pi_lick_init',
+                   'skip_rate', 'observed_skip_rate']]
+          .rename(columns={'skip_rate': 'simulated_skip_rate'}))
 
 
 # %%
 # ============================================================================
-# Fig. ED11m - performance with the stimulation removed
+# Fig. ED9m - performance with the stimulation removed
 # ============================================================================
-print("\n#### ED Fig 11m  laser-off manipulation")
+print("\n#### ED Fig 9m  laser-off manipulation")
 with_stim, without_stim = paired_performance(sims['sim_mean'], 'laser_off')
 print(f"    {len(with_stim)} sessions; w/ stim {with_stim.mean():.4f}, "
       f"w/o stim {without_stim.mean():.4f}")
@@ -1335,14 +1353,22 @@ w, p = paired_bar_panel(ax, with_stim, without_stim,
 print(f"    Wilcoxon W={w:.1f}  p={p:.3g}  {stars(p)}")
 ax.set_xticklabels(ax.get_xticklabels(), rotation=45, ha='right')
 ax.set_title('Laser off\nmanipulation', fontsize=FS_LABEL)
-save_panel(fig, 'figED11m_laser_off.pdf', save_dir=SAVE_DIR)
+save_panel(fig, 'figED9m_laser_off.pdf', save_dir=SAVE_DIR)
+performance = (sims['sim_mean']
+               .pivot(index='ms_i', columns='mode', values='performance')
+               [['intact', 'laser_off']].dropna()
+               .rename_axis(index='stan_session', columns=None)
+               .reset_index())
+add_panel("Extended Data Fig. 9", "m",
+          performance.rename(columns={'intact': 'with_stim',
+                                      'laser_off': 'without_stim'}))
 
 
 # %%
 # ============================================================================
-# Fig. ED11n - performance against trial number under each manipulation
+# Fig. ED9n - performance against trial number under each manipulation
 # ============================================================================
-print("\n#### ED Fig 11n  performance decay")
+print("\n#### ED Fig 9n  performance decay")
 traces = sims['ext_arr']
 if traces is None:
     raise ValueError("the extended horizon was not run, so 11n has no data; "
@@ -1356,11 +1382,17 @@ fig, (left, right) = plt.subplots(
         width_ratios=[DECAY_LEFT_WINDOW[1] - DECAY_LEFT_WINDOW[0],
                       DECAY_RIGHT_WINDOW[1] - DECAY_RIGHT_WINDOW[0]],
         wspace=0.18))
+decay_source = []
 for mode, label in DECAY_LABELS.items():
     rolled, trials = rolling_mean(traces[mode], WINDOW)
     trace_mean = rolled.mean(axis=0)
     trace_sem = rolled.std(axis=0, ddof=1) / np.sqrt(rolled.shape[0])
     late = (trials >= DECAY_RIGHT_WINDOW[0]) & (trials <= DECAY_RIGHT_WINDOW[1])
+    early = (trials >= DECAY_LEFT_WINDOW[0]) & (trials <= DECAY_LEFT_WINDOW[1])
+    decay_source.append(pd.DataFrame({
+        'manipulation': label, 'trial': trials[early | late],
+        'mean': trace_mean[early | late], 'sem': trace_sem[early | late],
+        'n_sessions': rolled.shape[0]}))
     print(f"    {label}: {rolled.shape[0]} sessions, "
           f"{rolled.shape[1]} smoothed trials, "
           f"late mean {trace_mean[late].mean():.4f}")
@@ -1404,7 +1436,8 @@ right.legend(frameon=False, fontsize=FS_LEGEND, loc='upper right')
 # The onset caption and the x label sit below the axes, so the margins are
 # reserved rather than left to a tight box.
 fig.subplots_adjust(left=0.17, right=0.97, top=0.95, bottom=0.34)
-save_panel(fig, 'figED11n_performance_decay.pdf', save_dir=SAVE_DIR,
+save_panel(fig, 'figED9n_performance_decay.pdf', save_dir=SAVE_DIR,
            tight=False)
+add_panel("Extended Data Fig. 9", "n", pd.concat(decay_source, ignore_index=True))
 
 print("\nDone.")

@@ -41,14 +41,14 @@ SCRIPTS = [
     "figure5.py",
     "figure6.py",
     "figure6_decoding.py",
-    "extended_data_figure2.py",
+    "extended_data_figure1.py",
+    "extended_data_figure3.py",
     "extended_data_figure4.py",
     "extended_data_figure5.py",
     "extended_data_figure6.py",
-    "extended_data_figure7.py",
+    "extended_data_figure8.py",
     "extended_data_figure10.py",
-    "extended_data_figure12.py",
-    "extended_data_figure11.py",
+    "extended_data_figure9.py",
 ]
 RUN = list(SCRIPTS)
 

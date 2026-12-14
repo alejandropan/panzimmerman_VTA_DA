@@ -4,8 +4,8 @@ Precompute the PSIS-LOO comparison table. Run once; the figure scripts read the 
 This is the only place that touches the `*_loo.pkl` files, the
 `*_loo_i_reordered.npy` corrections, or ArviZ. It writes three small CSVs:
 
-    loo_comparison_5models.csv   Extended Data Fig. 2a  (no Conditioned Reinforcer)
-    loo_comparison_6models.csv   Extended Data Fig. 11  (all six)
+    loo_comparison_5models.csv   Extended Data Fig. 1a  (no Conditioned Reinforcer)
+    loo_comparison_6models.csv   Extended Data Fig. 9  (all six)
     loo_pointwise_correlations.csv   the alignment check, for the methods
 
 Re-run this if a model is refitted, if a `*_loo_i_reordered.npy` changes, or if a
@@ -45,8 +45,8 @@ LOO_MODELS = {
 # model's elpd_loo, se or p_loo (they are per-model), nor elpd_diff and dse (they
 # are computed against the best model, which stays in either way).
 VARIANTS = {
-    "loo_comparison_6models.csv": (),      # Extended Data Fig. 11
-    "loo_comparison_5models.csv": (6,),    # Extended Data Fig. 2a
+    "loo_comparison_6models.csv": (),      # Extended Data Fig. 9
+    "loo_comparison_5models.csv": (6,),    # Extended Data Fig. 1a
 }
 
 MIN_POINTWISE_RHO = 0.80

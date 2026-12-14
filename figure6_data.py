@@ -1,14 +1,14 @@
 """
-Shared loading, simulation and statistics for Fig. 6 and Extended Data Fig. 11.
+Shared loading, simulation and statistics for Fig. 6 and Extended Data Fig. 9.
 
 Both figures draw on the same Conditioned Reinforcer (sequential actor-critic)
 fit, so everything that reads data, runs a simulation or computes a test lives
 here and the two figure scripts hold only their panels.
 
     figure6.py                 6b  6c  6d  6e  6f  6g
-    extended_data_figure11.py  11b 11e 11g 11h 11i 11j 11k 11m 11n
+    extended_data_figure9.py  11b 11e 11g 11h 11i 11j 11k 11m 11n
 
-Extended Data Fig. 11 c, d, f and l come from other scripts and are not part of
+Extended Data Fig. 9 c, d, f and l come from other scripts and are not part of
 this module.
 
 Both simulators are seeded: `simulate_seqac` from `np.random.seed(RNG_SEED)`,
@@ -25,7 +25,7 @@ import seaborn as sns
 import warnings
 from matplotlib import font_manager
 from pathlib import Path
-from scipy.stats import pearsonr, wilcoxon
+from scipy.stats import pearsonr, t as t_dist, wilcoxon
 from statsmodels.stats.multitest import multipletests
 import statsmodels.formula.api as smf
 
@@ -126,9 +126,9 @@ FEEDBACK_CONSUMED_FILE = "_ibl_trials.feedbackTypeConsumed.npy"
 # ============================================================================
 RNG_SEED = 0
 N_REPS = 20              # stochastic repeats per session and mode
-EXT_TRIALS = 50000       # extended horizon, ED Fig 11n only
+EXT_TRIALS = 50000       # extended horizon, ED Fig 9n only
 BASELINE_TRIALS = 1000   # intact trials before the manipulation switches on
-WINDOW = 25              # rolling window for ED Fig 11n
+WINDOW = 25              # rolling window for ED Fig 9n
 
 MODES = ['intact', 'laser_off', 'no_cs']
 
@@ -182,7 +182,7 @@ SANS_SERIF = sans_serif_stack()
 
 
 def apply_style():
-    """The figure style every panel of Fig. 6 and ED Fig. 11 is drawn in."""
+    """The figure style every panel of Fig. 6 and ED Fig. 9 is drawn in."""
     sns.set_theme(style="ticks", context="notebook")
     matplotlib.rcParams.update({
         "font.size": FONT_SIZE,
@@ -289,6 +289,14 @@ def stars(p):
     return '****'
 
 
+def p_label(p):
+    """Exact P for a panel annotation: 'p = 0.036', or 'p = 2.1 x 10^-4' below 0.001."""
+    if p >= 0.001:
+        return f"p = {p:.2g}"
+    mantissa, exponent = f"{p:.1e}".split('e')
+    return rf"$p = {mantissa} \times 10^{{{int(exponent)}}}$"
+
+
 def bracket(ax, x1, x2, y, text, tick=0.03):
     """A significance bracket from x1 to x2 at height y, labelled above."""
     ax.plot([x1, x1, x2, x2], [y, y + tick, y + tick, y],
@@ -365,7 +373,8 @@ def partial_corr(df, x, y, covars):
         covars: Column names to control for.
 
     Returns:
-        `(r, p)`.
+        `(r, p)`, p from a two-sided t-test with n - 2 - len(covars)
+        degrees of freedom.
     """
     X = np.column_stack([np.ones(len(df))] + [df[c].values for c in covars])
 
@@ -373,7 +382,10 @@ def partial_corr(df, x, y, covars):
         b, *_ = np.linalg.lstsq(X, df[name].values, rcond=None)
         return df[name].values - X @ b
 
-    return pearsonr(residual(x), residual(y))
+    r = np.corrcoef(residual(x), residual(y))[0, 1]
+    dof = len(df) - 2 - len(covars)
+    t_stat = r * np.sqrt(dof / (1 - r ** 2))
+    return r, 2 * t_dist.sf(abs(t_stat), dof)
 
 
 def lick_detect_wilcoxon(mouse_df):
@@ -518,7 +530,7 @@ MOUSE_PARAM_LABELS = {
 # Parameters sharing a y-axis, and the panel each group is drawn in.
 #   Fig 6c   Actor β & Bias
 #   Fig 6d   Actor decay rates, Critic α
-#   ED 11b   Critic init., Actor init.
+#   ED 9b   Critic init., Actor init.
 PARAM_GROUPS = {
     "Actor β & Bias":      ["βWin", "βLoss", "βLick", "Bias"],
     "Actor decay rates":   ["αLick", "αLoss"],
@@ -623,7 +635,8 @@ def seqac_params_long(pk, standata):
         standata: Output of `load_recovery_data`.
 
     Returns:
-        `parameter`, `Mean`.
+        `parameter`, `Mean`, `level` ('session' or 'mouse') and
+        `stan_index`, the value's position in the Stan grid.
     """
     sess_p, mouse_p, sub_idx = pk["sess_p"], pk["mouse_p"], pk["sub_idx"]
     real = [i for i in range(standata["NSxNSESS"]) if standata["NT_all"][i] > 0]
@@ -632,10 +645,12 @@ def seqac_params_long(pk, standata):
     rows = []
     for key, label in SESSION_PARAM_LABELS.items():
         values = np.asarray(sess_p[key], dtype=float)
-        rows += [{"parameter": label, "Mean": values[i]} for i in real]
+        rows += [{"parameter": label, "Mean": values[i], "level": "session",
+                  "stan_index": i} for i in real]
     for key, label in MOUSE_PARAM_LABELS.items():
         values = np.asarray(mouse_p[key], dtype=float)
-        rows += [{"parameter": label, "Mean": values[i]} for i in real_mice]
+        rows += [{"parameter": label, "Mean": values[i], "level": "mouse",
+                  "stan_index": i} for i in real_mice]
     return pd.DataFrame(rows)
 
 
@@ -673,7 +688,7 @@ def param_violins(params, groups, axes, ylabel='Coefficient'):
 
 # %%
 # ============================================================================
-# On-policy simulation (ED Fig 11 g, h, i)
+# On-policy simulation (ED Fig 9 g, h, i)
 # ============================================================================
 def simulate_seqac(standata, pk, seed=RNG_SEED):
     """
@@ -776,7 +791,7 @@ def simulate_seqac(standata, pk, seed=RNG_SEED):
 
 # %%
 # ============================================================================
-# Manipulation simulation (Fig. 6 e, f, g and ED Fig. 11 k, m, n)
+# Manipulation simulation (Fig. 6 e, f, g and ED Fig. 9 k, m, n)
 # ============================================================================
 def stan_grid(params=None):
     """
@@ -1027,8 +1042,8 @@ def run_manipulation_simulations(pk, seed=RNG_SEED, run_extended=False):
     Replay every fitted session under all three modes.
 
     The standard horizon runs at the session's own length and takes seconds;
-    it feeds Fig. 6e, f and g and ED Fig. 11k and m. `run_extended` adds the
-    `EXT_TRIALS`-trial horizon ED Fig. 11n needs, which is the slow part.
+    it feeds Fig. 6e, f and g and ED Fig. 9k and m. `run_extended` adds the
+    `EXT_TRIALS`-trial horizon ED Fig. 9n needs, which is the slow part.
 
     Args:
         pk: Output of `load_pkl`.

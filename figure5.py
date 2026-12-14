@@ -26,6 +26,7 @@ from figure5_data import (BLACK, CONDITION_LABELS, CYAN, GREY, RETURN_ORDER,
                           apply_style, build_transition_data, load_behaviour,
                           load_nocs_experiment, mouse_of, return_probabilities,
                           save_panel, sessions_with_enough_unconsumed)
+from source_data import add_panel
 
 # %%
 # ============================================================================
@@ -37,7 +38,7 @@ E_YLIM, E_YTICKS = (0.0, 1.05), [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 F_XLIM, F_XTICKS = (0.36, 0.57), [0.4, 0.5]
 F_YLIM, F_YTICKS = (-0.03, 0.45), [0.0, 0.1, 0.2, 0.3, 0.4]
 
-CORRECTION = 'holm'
+CORRECTION = 'fdr_bh'
 ALPHA = 0.05
 
 # Fig 5h. Eight panels over two rows, in published order: the two behavioural
@@ -100,6 +101,14 @@ def stars(p_value):
     return 'n.s.'
 
 
+def p_label(p):
+    """Exact P for a panel annotation: 'p = 0.036', or 'p = 2.1 x 10^-4' below 0.001."""
+    if p >= 0.001:
+        return f"p = {p:.2g}"
+    mantissa, exponent = f"{p:.1e}".split('e')
+    return rf"$p = {mantissa} \times 10^{{{int(exponent)}}}$"
+
+
 # %%
 # ============================================================================
 # The data
@@ -132,6 +141,9 @@ ax.set_ylabel('Fraction of CS+ trials\nw/o VTA stim')
 ax.set_xlabel(' ')
 sns.despine(ax=ax)
 save_panel(fig, 'fig5d_uncollected_cs.pdf')
+add_panel("Fig. 5", "d",
+          uncollected.rename_axis("session")
+          .reset_index(name="fraction_cs_plus_without_stim"))
 
 
 # %%
@@ -172,6 +184,10 @@ for (left, right), height, q in zip([(0, 1), (0, 2), (1, 2)],
     bracket(ax, left, right, height, stars(q))
 sns.despine(ax=ax)
 save_panel(fig, 'fig5e_return_probability.pdf')
+add_panel("Fig. 5", "e",
+          returns[["id", "after", "repeat"]].rename(
+              columns={"id": "session", "after": "condition",
+                       "repeat": "return_probability"}))
 
 # The mixed model behind the same comparison.
 returns_lmm = returns.copy()
@@ -224,7 +240,7 @@ fig, ax = plt.subplots(figsize=(2.4, 2.6))
 sns.regplot(data=per_session_rate, x='cs_rate', y='uncollected', color=CYAN,
             scatter_kws=dict(color=BLACK, s=6), ax=ax)
 slope_p = float(np.squeeze(slope_test.pvalue))
-ax.text(0.03, 0.97, 'p<0.001' if slope_p < 0.001 else f'p={slope_p:.3f}',
+ax.text(0.03, 0.97, p_label(slope_p),
         transform=ax.transAxes, ha='left', va='top')
 ax.set_xlim(*F_XLIM)
 ax.set_xticks(F_XTICKS)
@@ -234,6 +250,11 @@ ax.set_xlabel('Fraction of trials\nw/ CS+')
 ax.set_ylabel('Fraction of CS+ trials\nw/o VTA stim')
 sns.despine(ax=ax)
 save_panel(fig, 'fig5f_uncollected_vs_rate.pdf')
+add_panel("Fig. 5", "f",
+          per_session_rate[["id", "mouse", "cs_rate", "uncollected"]].rename(
+              columns={"id": "session",
+                       "cs_rate": "fraction_trials_with_cs_plus",
+                       "uncollected": "fraction_cs_plus_without_stim"}))
 
 
 # %%
@@ -251,6 +272,7 @@ print(f"    {per_animal.mouse.nunique()} animals")
 sources = {'behaviour': per_animal, 'parameters': nocs_parameters}
 
 fig, axes = plt.subplots(2, 4, figsize=(9.0, 5.2))
+nocs_source = []
 for spec, ax in zip(NOCS_PANELS, axes.ravel()):
     table = sources[spec['source']]
     paired = table.pivot(index='mouse', columns='cond',
@@ -261,6 +283,9 @@ for spec, ax in zip(NOCS_PANELS, axes.ravel()):
           f"stat={result.statistic:7.3f}  p={result.pvalue:.4f} "
           f"{stars(result.pvalue)}")
 
+    nocs_source.append(table[['mouse', 'cond', spec['column']]]
+                       .rename(columns={spec['column']: 'value'})
+                       .assign(measure=spec['column']))
     sns.barplot(data=table, x='cond', y=spec['column'], order=CONDITION_ORDER,
                 hue='cond', hue_order=CONDITION_ORDER, palette=[CYAN, GREY],
                 errorbar='se', legend=False, ax=ax)
@@ -281,5 +306,8 @@ for spec, ax in zip(NOCS_PANELS, axes.ravel()):
 
 fig.tight_layout()
 save_panel(fig, 'fig5h_nocs_control.pdf')
+add_panel("Fig. 5", "h",
+          pd.concat(nocs_source, ignore_index=True)
+          [["measure", "mouse", "cond", "value"]])
 
 print("\nDone.")

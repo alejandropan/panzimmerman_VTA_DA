@@ -1,11 +1,11 @@
 """
-Shared machinery for Figure 5 and Extended Data Figure 10.
+Shared machinery for Figure 5 and Extended Data Figure 8.
 
 Three independent datasets feed those two figures, and all three are loaded
 here so neither figure script contains any data handling:
 
-    the laser-only bandit sessions      Fig 5d, 5e, 5f and ED Fig 10a
-    the Stan posteriors                 ED Fig 10b, 10c
+    the laser-only bandit sessions      Fig 5d, 5e, 5f and ED Fig 8a
+    the Stan posteriors                 ED Fig 8b, 8c
     the no-CS+ control sessions         Fig 5h
 
 Nothing here plots or saves anything except `apply_style` and `save_panel`,
@@ -53,7 +53,7 @@ MIN_UNCONSUMED_CS = 5
 # In reality having this or not is statistically insignificant.
 LEAD_IN_TRIALS = 10
 
-# The three outcome conditions of Fig 5e and ED Fig 10a, in published order
+# The three outcome conditions of Fig 5e and ED Fig 8a, in published order
 # for each. They are the same three conditions ordered differently, which is
 # why both orders are written out rather than one being derived.
 CONDITION_LABELS = {
@@ -208,7 +208,7 @@ def sessions_with_enough_unconsumed(transition_data,
     The sessions in which the animal left at least `minimum` CS+ uncollected.
 
     Below that, the "CS+ without VTA stim" condition rests on too few trials
-    to mean anything, so Fig 5e and ED Fig 10 are restricted to these.
+    to mean anything, so Fig 5e and ED Fig 8 are restricted to these.
 
     Args:
         transition_data: Output of `build_transition_data`.
@@ -322,7 +322,7 @@ def cs_value_posteriors(minimum=MIN_UNCONSUMED_CS):
         `(posteriors, selected)`: the per-session draws, and the Stan slot
         numbers they came from.
     """
-    cache = CACHE_DIR / "extended_data_figure10" / "cs_value_posteriors.csv.gz"
+    cache = CACHE_DIR / "extended_data_figure8" / "cs_value_posteriors.csv.gz"
     if cache.exists():
         posteriors = pd.read_csv(cache)
         return posteriors, [int(c.split('.')[1]) for c in posteriors.columns]

@@ -369,17 +369,17 @@ def _outcome_scalar(base, attribute, column, filetype, criterion, null_folder,
 
 
 SPECS = {
-    # --- the four Q decoders, Fig 2k-n / ED4f-i / ED5a-d --------------------
+    # --- the four Q decoders, Fig 2k-n / ED3f-i / ED4a-d --------------------
     'qcontra_contra': {**_q('qcontra_contra', 'contra', 'contra'),
-                       'panels': ['2k', 'ED4f', 'ED5a']},
+                       'panels': ['2k', 'ED3f', 'ED4a']},
     'qipsi_contra':   {**_q('qipsi_contra', 'ipsi', 'contra'),
-                       'panels': ['2l', 'ED4h', 'ED5b']},
+                       'panels': ['2l', 'ED3h', 'ED4b']},
     'qcontra_ipsi':   {**_q('qcontra_ipsi', 'contra', 'ipsi'),
-                       'panels': ['2m', 'ED4g', 'ED5d']},
+                       'panels': ['2m', 'ED3g', 'ED4d']},
     'qipsi_ipsi':     {**_q('qipsi_ipsi', 'ipsi', 'ipsi'),
-                       'panels': ['2n', 'ED4i', 'ED5c']},
+                       'panels': ['2n', 'ED3i', 'ED4c']},
 
-    # --- relative value, Fig 3f / ED7i -------------------------------------
+    # --- relative value, Fig 3f / ED6i -------------------------------------
     'relative_value': dict(
         folder=f'{DECODERS_CONTRA}/decoder_output_deltaq_cue_forget/{LOCATION_TYPE}',
         sessions='all', areas='striatal',
@@ -387,24 +387,24 @@ SPECS = {
         real=relative_value_cue,
         null=relative_value_cue_null,
         null_folder='laser_only', null_n=20,
-        panels=['3f', 'ED7i']),
+        panels=['3f', 'ED6i']),
 
-    # --- the three state-value decoders, Fig 3g / ED7j,p,q -----------------
+    # --- the three state-value decoders, Fig 3g / ED6j,p,q -----------------
     # `fV` is the state value. The folders say "totalq", which is a misnomer
     # kept because that is their name on disk; `unEQ` and `wEQ` really are
     # different variables (the unweighted and weighted sums of Qs).
     'state_value': {**_outcome_scalar(
         f'{DECODERS_REWARDED}/decoder_output_totalq_outcome_forget',
         'fV', 'fV', 'real', None, 'laser_only', 20),
-        'panels': ['3g', 'ED7j']},
+        'panels': ['3g', 'ED6j']},
     'state_unweighted': {**_outcome_scalar(
         f'{DECODERS_REWARDED}/decoder_output_totalq_unweighted_outcome_forget',
         'unEQ', 'unEQ', 'real', None, 'laser_only', 20),
-        'panels': ['ED7p']},
+        'panels': ['ED6p']},
     'state_weighted': {**_outcome_scalar(
         f'{DECODERS_REWARDED}/decoder_output_totalq_weighted_outcome_forget',
         'wEQ', 'wEQ', 'real', None, 'laser_only', 20),
-        'panels': ['ED7q']},
+        'panels': ['ED6q']},
 
     # --- the Seq-AC value decoders, Fig 6k,l,p,q ---------------------------
     # Each ran twice: once over every session with the matching null set,
@@ -435,7 +435,7 @@ SPECS = {
         folder=f'{DECODERS_REWARDED}/decoder_output_vchoice/rewarded_only/location_level_skips'),
         'panels': ['6q']},
 
-    # --- the choice propensity, ED12d --------------------------------------
+    # --- the choice propensity, ED10d --------------------------------------
     # RECONSTRUCTED, not read from a script. The published panel is an earlier
     # run on RAW spikes with 20-neuron nulls; the surviving `cue_seq_pi.py` is
     # a later version reading `residual_crac_pichoice` with 40, and is not
@@ -448,7 +448,7 @@ SPECS = {
         real=propensity_cue,
         null=propensity_cue_null,
         null_folder='laser_only', null_n=20,
-        panels=['ED12d']),
+        panels=['ED10d']),
 }
 
 

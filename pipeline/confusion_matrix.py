@@ -1,5 +1,5 @@
 """
-Extended Data Fig. 2c - the model confusion matrix.
+Extended Data Fig. 1c - the model confusion matrix.
 
 Simulate choices from each of the three fitted models, refit all three models to
 each simulated dataset, and ask how well each recovered model predicts the
@@ -11,7 +11,7 @@ each). This script does the final step: for every posterior draw of every fit, a
 forward pass over the simulated choices, giving log p of each choice; averaged
 over draws and over each session's trials, then reported as the mean and s.e.m.
 across the 41 sessions. The numbers are written to a CSV that
-`extended_data_figure2.py` reads.
+`extended_data_figure1.py` reads.
 
 Usage:
     python confusion_matrix.py

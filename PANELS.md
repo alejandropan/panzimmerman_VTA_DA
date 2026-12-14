@@ -51,64 +51,64 @@ data in this repository.
 | 6b–6g | `figure6.py` | repo |
 | 6k, 6l, 6p, 6q | `figure6_decoding.py` | repo |
 
-## Extended Data Figure 2
+## Extended Data Figure 1
 
 | panel | script | data |
 |---|---|---|
-| a | `extended_data_figure2.py` | repo |
-| b | `extended_data_figure2.py` | repo |
-| c | `extended_data_figure2.py` | repo |
-| d–h | `extended_data_figure2.py` | repo |
+| a | `extended_data_figure1.py` | repo |
+| b | `extended_data_figure1.py` | repo |
+| c | `extended_data_figure1.py` | repo |
+| d–h | `extended_data_figure1.py` | repo |
+
+## Extended Data Figure 3
+
+| panel | script | data |
+|---|---|---|
+| f–i | `extended_data_figure3.py` | repo |
 
 ## Extended Data Figure 4
 
 | panel | script | data |
 |---|---|---|
-| f–i | `extended_data_figure4.py` | repo |
+| a–d | `extended_data_figure4.py` | repo |
 
 ## Extended Data Figure 5
 
 | panel | script | data |
 |---|---|---|
-| a–d | `extended_data_figure5.py` | repo |
+| example traces, evoked summary | `extended_data_figure5.py` | repo |
 
 ## Extended Data Figure 6
 
 | panel | script | data |
 |---|---|---|
-| example traces, evoked summary | `extended_data_figure6.py` | repo |
+| i, j, p, q | `extended_data_figure6.py` | repo |
 
-## Extended Data Figure 7
-
-| panel | script | data |
-|---|---|---|
-| i, j, p, q | `extended_data_figure7.py` | repo |
-
-## Extended Data Figure 10
+## Extended Data Figure 8
 
 | panel | script | data |
 |---|---|---|
-| a, b, c | `extended_data_figure10.py` | repo |
+| a, b, c | `extended_data_figure8.py` | repo |
 
-## Extended Data Figure 11
+## Extended Data Figure 9
 
 | panel | script | data |
 |---|---|---|
-| b, c, d | `extended_data_figure11.py` | repo |
-| e, g, h, i, j | `extended_data_figure11.py` | repo |
-| f | `extended_data_figure11.py` | repo |
-| k, m, n | `extended_data_figure11.py` | repo |
-| l | `extended_data_figure11.py` | repo, R |
+| b, c, d | `extended_data_figure9.py` | repo |
+| e, g, h, i, j | `extended_data_figure9.py` | repo |
+| f | `extended_data_figure9.py` | repo |
+| k, m, n | `extended_data_figure9.py` | repo |
+| l | `extended_data_figure9.py` | repo, R |
 
 Panel a of several figures is a schematic and has no code.
 
 Panels 2b and 2d were made by a collaborator and are not in this repository.
 
-## Extended Data Figure 12
+## Extended Data Figure 10
 
 | panel | script | data |
 |---|---|---|
-| d | `extended_data_figure12.py` | repo |
+| d | `extended_data_figure10.py` | repo |
 
 ## Compute pipeline
 
@@ -119,7 +119,7 @@ They are not needed to draw any panel from the files included here.
 |---|---|
 | `compute_loo.py` | per-model PSIS-LOO pickles |
 | `compute_loo_comparison.py` | `loo_comparison_5models.csv`, `loo_comparison_6models.csv` |
-| `confusion_matrix.py` | `confusion_matrix.csv` for ED Fig 2c |
+| `confusion_matrix.py` | `confusion_matrix.csv` for ED Fig 1c |
 | `extract_decision_variables.py` | the per-trial decision-variable arrays |
 | `launch_decoders.py`, `run_decoder_job.py`, `decoder_specs.py`, `decoding_functions.py` | the decoder outputs under `decoders_data/` |
 | `compile_decoders.py` | the decoder summary tables |

@@ -20,7 +20,8 @@ Usage (interactive), or:
 import matplotlib.pyplot as plt
 
 from decoding import (STRIATAL, apply_style, mark_ranksum, plot_timecourse,
-                      prepare_panel, save_panel)
+                      prepare_panel, save_panel, timecourse_source)
+from source_data import add_panel
 
 # %%
 # ============================================================================
@@ -59,6 +60,8 @@ for spec in PANELS:
                     xticks=spec['xticks'], yticks=YTICKS)
     mark_ranksum(ax, ranksum)
     save_panel(fig, f"fig3{spec['panel']}_{spec['decoder']}.pdf")
+    add_panel("Fig. 3", spec['panel'],
+              timecourse_source(real, (spec['t0'] + 0.1, spec['t1'])))
 
 print("\nDone.")
 

@@ -53,6 +53,7 @@ print(f"panel will be written to {SAVE_DIR}")
 
 
 from encoding_model_summary_to_df import load_encoding_model    # noqa: E402
+from source_data import add_panel                               # noqa: E402
 
 # --- Analysis parameters -----------------------------------------------------
 N_THRESH = 20          # a subregion needs this many neurons to be correlated
@@ -401,3 +402,8 @@ for ax, (name, spec) in zip(np.atleast_1d(axes), ANALYSES.items()):
                           ylabel=YLABEL if name == "relative_value" else None)
 plt.tight_layout()
 save_panel("fig3k_projection_strength_vs_encoding.pdf")
+add_panel("Fig. 3", "k",
+          pd.concat([correlations[name].assign(value=spec["title"])
+                     for name, spec in ANALYSES.items()], ignore_index=True)
+          [["value", "region", "n", "r", "r_sd", "p"]])
+add_panel("Fig. 3", "k subregions", panel)

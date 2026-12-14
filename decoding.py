@@ -357,7 +357,10 @@ def fisher_above_null(real, null):
 
     Returns:
         A frame of `region`, `time_bin`, `sig` - the Fisher-combined p-value, or
-        NaN where fewer than MIN_RECORDINGS_FOR_FISHER recordings contributed.
+        NaN where fewer than MIN_RECORDINGS_FOR_FISHER recordings contributed -
+        and its statistic: `chi2` = -2 * sum(ln p), on `df` = 2 *
+        `n_recordings` degrees of freedom, `n_recordings` being the recordings
+        that entered the test.
     """
     # One pass over the nulls into an index, rather than a boolean scan of the
     # whole frame per cell as the original did.
@@ -383,9 +386,11 @@ def fisher_above_null(real, null):
             p_values.append(1 - beaten / (len(clean) + 1))
             n_used += 1
 
-        sig = (np.nan if len(p_values) < MIN_RECORDINGS_FOR_FISHER
-               else combine_pvalues(p_values, method='fisher')[1])
-        rows.append({'region': region, 'time_bin': time_bin, 'sig': sig})
+        k = len(p_values)
+        chi2, sig = ((np.nan, np.nan) if k < MIN_RECORDINGS_FOR_FISHER
+                     else combine_pvalues(p_values, method='fisher'))
+        rows.append({'region': region, 'time_bin': time_bin, 'sig': sig,
+                     'chi2': chi2, 'df': 2 * k, 'n_recordings': k})
 
     stats = pd.DataFrame(rows)
     print(f"    Fisher vs null: {n_used} cells contributed, "
@@ -532,7 +537,7 @@ def prepare_panel(label, decoder, n_neurons, regions, t0, max_time_bin=None,
 
     The whole per-panel sequence lives here so that seventeen panels cannot
     drift from each other. Drawing is left to the caller, because Extended Data
-    Fig. 5 splits its regions across two axes while every other panel uses one.
+    Fig. 4 splits its regions across two axes while every other panel uses one.
 
     Args:
         label: Printed heading, e.g. `Fig 2k  Qcontra, contra trials`.
@@ -575,7 +580,7 @@ def load_neuron_count_panel(data_csv, regions, time_bin, min_neurons=40):
     One time bin's decoding performance at every neuron count.
 
     No null is read and none is subtracted: these panels plot the RAW R2. (The
-    Extended Data Fig. 4 legend says "corrected R2"; the panels are raw.)
+    Extended Data Fig. 3 legend says "corrected R2"; the panels are raw.)
 
     Only sessions that reached `min_neurons` in that region are kept, so the
     lines are drawn over one fixed set of sessions rather than a set that
@@ -653,3 +658,45 @@ def plot_r2_vs_neurons(real, regions, ax, xlim, ylim, title=None,
         ax.get_legend().remove()
     sns.despine(ax=ax)
     return ax
+
+
+# %%
+# ============================================================================
+# Source Data
+# ============================================================================
+def timecourse_source(real, xlim):
+    """
+    The per-session values a time-course panel averages, for its Source Data.
+
+    Args:
+        real: Output of `prepare_panel`.
+        xlim: The panel's (start, end) window, in seconds.
+
+    Returns:
+        One row per region, time point and session-hemisphere that is drawn.
+    """
+    shown = real.loc[real['time'].between(round(xlim[0], 3), round(xlim[1], 3))
+                     & real[R2_CORRECTED].notna()]
+    return (shown[['region', 'time', 'mouse', 'date', 'hemisphere',
+                   R2_CORRECTED]]
+            .rename(columns={'time': 'time_s', R2_CORRECTED: 'corrected_r2'})
+            .sort_values(['region', 'time_s', 'mouse', 'date', 'hemisphere'])
+            .reset_index(drop=True))
+
+
+def neuron_count_source(real, xlim):
+    """
+    The per-session values an R2-against-neuron-count panel averages.
+
+    Args:
+        real: Output of `load_neuron_count_panel`.
+        xlim: The panel's (min, max) neuron count; counts outside it are not
+            drawn and are left out.
+
+    Returns:
+        One row per region, neuron count and session-hemisphere.
+    """
+    shown = real.loc[real['n_neurons'].between(*xlim)]
+    return (shown[['region', 'n_neurons', 'mouse', 'date', 'hemisphere', R2]]
+            .sort_values(['region', 'n_neurons', 'mouse', 'date', 'hemisphere'])
+            .reset_index(drop=True))

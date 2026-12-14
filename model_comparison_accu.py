@@ -21,7 +21,7 @@ Simulation
         matrix live in data/stan_fits/recovery_models/<model>_recovery/.
     Model 6 (conditioned reinforcer): figure6_data.simulate_seqac and
         figure6_data.simulate_session (manipulations);
-        extended_data_figure11.forward_pass replays it over simulated choices.
+        extended_data_figure9.forward_pass replays it over simulated choices.
     Models 2 and 3 are not simulated (model comparison only).
 
 Helpers
@@ -476,7 +476,7 @@ def q_learning_model_reduced_stay_forgetting(standata,saved_params=None):
                 ses_data['QL'] = QLgeneral
                 ses_data['QR'] = QRgeneral
                 ses_data['V'] = QRew
-                ses_data['QLreward'] = np.array(QL) * beta_mouse # Note this QL is the reward  - TODO change name
+                ses_data['QLreward'] = np.array(QL) * beta_mouse # Note this QL is the reward
                 ses_data['QRreward'] =  np.array(QR) * beta_mouse
                 ses_data['QLstay'] =  np.array(QLstay) * stay_mouse
                 ses_data['QRstay'] =  np.array(QRstay) * stay_mouse
@@ -566,7 +566,7 @@ def q_learning_model_reduced_stay_forgetting_variable_alpha(standata,saved_param
                 ses_data['QL'] = QLgeneral
                 ses_data['QR'] = QRgeneral
                 ses_data['V'] = QRew
-                ses_data['QLreward'] = np.array(QL) * beta_mouse # Note this QL is the reward  - TODO change name
+                ses_data['QLreward'] = np.array(QL) * beta_mouse # Note this QL is the reward
                 ses_data['QRreward'] =  np.array(QR) * beta_mouse
                 ses_data['QLstay'] =  np.array(QLstay) * stay_mouse
                 ses_data['QRstay'] =  np.array(QRstay) * stay_mouse
@@ -658,7 +658,7 @@ def q_learning_model_reduced_stay_forgetting_RPE_laser(standata,saved_params=Non
                 ses_data['QL_raw'] = QLgeneral_raw
                 ses_data['QR_raw'] = QRgeneral_raw
                 ses_data['V'] = QRew
-                ses_data['QLreward'] = np.array(QL)  # Note this QL is the reward  - TODO change name
+                ses_data['QLreward'] = np.array(QL)  # Note this QL is the reward
                 ses_data['QRreward'] =  np.array(QR) 
                 ses_data['QLstay'] =  np.array(QLstay) 
                 ses_data['QRstay'] =  np.array(QRstay) 

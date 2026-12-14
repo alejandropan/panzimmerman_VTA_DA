@@ -77,7 +77,7 @@ if not skip(out):
 
 # %%
 # ============================================================================
-# Figure 5, and Extended Data Figure 10
+# Figure 5, and Extended Data Figure 8
 # ============================================================================
 print("\n#### figure 5")
 out = target("figure5", "behaviour.csv.gz")
@@ -95,7 +95,7 @@ if not (skip(out) or skip(out_params)):
     report(out_params)
 
 print("\n#### extended data figure 10")
-out = target("extended_data_figure10", "cs_value_posteriors.csv.gz")
+out = target("extended_data_figure8", "cs_value_posteriors.csv.gz")
 if not skip(out):
     posteriors, selected = f5.cs_value_posteriors()
     posteriors.to_csv(out, index=False, compression="gzip")
@@ -105,7 +105,7 @@ if not skip(out):
 
 # %%
 # ============================================================================
-# Figure 6, and Extended Data Figure 11
+# Figure 6, and Extended Data Figure 9
 # ============================================================================
 print("\n#### figure 6")
 out = target("figure6", "mouse_sessions.csv.gz")
@@ -160,18 +160,18 @@ Three artifacts come from scripts that run every panel on import, so they
 cannot be called from here. Run each figure once against the raw data and
 append the cell shown, then delete the cell.
 
-  data/extended_data_figure2/dv_correlations.npy
-      in extended_data_figure2.py, after the panel b cell:
-          np.save(PAPER_DIR / 'data' / 'extended_data_figure2'
+  data/extended_data_figure1/dv_correlations.npy
+      in extended_data_figure1.py, after the panel b cell:
+          np.save(PAPER_DIR / 'data' / 'extended_data_figure1'
                   / 'dv_correlations.npy', corrs)
 
   data/figure3/encoding_fractions.csv.gz
       in figure3k.py, after load_encoding_fractions has returned:
           fractions.to_csv(ENCODING_CACHE, compression='gzip')
 
-  data/extended_data_figure11/lick_table.csv.gz
-      in extended_data_figure11.py, after the panel l table is built:
-          lick_table.to_csv(PAPER_DIR / 'data' / 'extended_data_figure11'
+  data/extended_data_figure9/lick_table.csv.gz
+      in extended_data_figure9.py, after the panel l table is built:
+          lick_table.to_csv(PAPER_DIR / 'data' / 'extended_data_figure9'
                             / 'lick_table.csv.gz', index=False,
                             compression='gzip')
 

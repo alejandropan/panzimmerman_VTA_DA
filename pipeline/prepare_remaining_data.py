@@ -9,9 +9,9 @@ Run from the repository root, with access to the Witten share:
 
     python pipeline/prepare_remaining_data.py
 
-Extended Data Figure 2 and Figure 3k are executed in full, so their panels are
+Extended Data Figure 1 and Figure 3k are executed in full, so their panels are
 drawn and written to their usual output directories; those are ignored by git.
-Extended Data Figure 11 is executed only as far as its function definitions,
+Extended Data Figure 9 is executed only as far as its function definitions,
 so the fifty-thousand-trial simulation it ends with is not run.
 """
 
@@ -33,7 +33,7 @@ import figure6_data as f6
 DATA = f6.PAPER_DIR / "data"
 OVERWRITE = False
 
-ED11_SPLIT = "# Load - the cheap part"
+ED9_SPLIT = "# Load - the cheap part"
 FIGURE1_SPLIT = 'fulldf["bchoice"] = 1 * (fulldf["choice"] > 0)'
 FIGURE1_TRIAL_COLUMNS = ["ses_id", "choice", "fQL", "fQR", "deltaq",
                          "zdecision_time"]
@@ -90,21 +90,21 @@ def run_script(filename, upto=None):
 
 # %%
 # ============================================================================
-# Extended Data Figure 2, panel b
+# Extended Data Figure 1, panel b
 # ============================================================================
 print("\n#### extended data figure 2")
-out = target("extended_data_figure2", "dv_correlations.npy")
+out = target("extended_data_figure1", "dv_correlations.npy")
 if not skip(out):
-    print("    running extended_data_figure2.py ...")
+    print("    running extended_data_figure1.py ...")
     try:
-        ns = run_script("extended_data_figure2.py")
+        ns = run_script("extended_data_figure1.py")
         if "dv_corrs" not in ns:
-            raise KeyError("extended_data_figure2.py defined no `dv_corrs`")
+            raise KeyError("extended_data_figure1.py defined no `dv_corrs`")
         np.save(out, ns["dv_corrs"])
         report(out)
         print(f"    shape {np.asarray(ns['dv_corrs']).shape}")
     except Exception as error:
-        FAILURES.append(("extended_data_figure2", error))
+        FAILURES.append(("extended_data_figure1", error))
         print(f"    FAILED: {type(error).__name__}: {error}")
 
 
@@ -169,21 +169,21 @@ if pending:
 
 # %%
 # ============================================================================
-# Extended Data Figure 11, panel l
+# Extended Data Figure 9, panel l
 # ============================================================================
 print("\n#### extended data figure 11")
-out = target("extended_data_figure11", "lick_table.csv.gz")
+out = target("extended_data_figure9", "lick_table.csv.gz")
 if not skip(out):
     print("    building the panel l table ...")
     try:
-        ns = run_script("extended_data_figure11.py", upto=ED11_SPLIT)
+        ns = run_script("extended_data_figure9.py", upto=ED9_SPLIT)
         table, audit = ns["build_lick_table"]()
         table.to_csv(out, index=False, compression="gzip")
         report(out)
         print(f"    {table['session'].nunique()} sessions, "
               f"{len(table)} CS+ trials")
     except Exception as error:
-        FAILURES.append(("extended_data_figure11", error))
+        FAILURES.append(("extended_data_figure9", error))
         print(f"    FAILED: {type(error).__name__}: {error}")
 
 print()

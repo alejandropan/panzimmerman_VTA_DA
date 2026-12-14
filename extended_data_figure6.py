@@ -1,209 +1,61 @@
 """
-Extended Data Fig. 6 - dopamine release in NAc and DLS during VTA stimulation.
+Extended Data Fig. 6i,j and 7p,q - relative and state value decoding.
 
-Two panels:
+Four panels in two styles:
 
-    the example traces   NAc against DLS in one animal (dop87), mean +/- s.e.m.
-                         over that session's 20 stimulation trains
-    the summary          each fibre's evoked response, one point per animal
-
-Self-contained apart from `extended_data_figure6_traces.csv`, which sits
-beside this script and holds every z-scored PSTH the figure uses. The raw
-photometry is not needed and is not published.
+    i  relative value, R2 against NEURON COUNT, one time bin
+    j  state value, same
+    p  state value as the unweighted sum of Qs, time-resolved
+    q  state value as the weighted sum, time-resolved
 
 Usage (interactive), or:
     python extended_data_figure6.py
 """
 
 # %%
-import matplotlib
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-import seaborn as sns
-import warnings
-from matplotlib import font_manager
-from pathlib import Path
-from scipy import stats
+
+from decoding import (DECODER_FOLDERS, STRIATAL, SUMMARY_FILE, apply_style,
+                      load_neuron_count_panel, neuron_count_source,
+                      plot_r2_vs_neurons, plot_timecourse, prepare_panel,
+                      save_panel, timecourse_source)
+from source_data import add_panel
 
 # %%
 # ============================================================================
-# Configuration
+# Panels
 # ============================================================================
-HERE = Path(__file__).resolve().parent if '__file__' in globals() else Path.cwd()
-TRACES = HERE / 'extended_data_figure6_traces.csv'
-SAVE_DIR = HERE
+XLABEL = "Time From CS+ (s)"
+T0, T1 = -0.5, 2.0
+XLIM = (T0 + 0.1, T1)
 
-REGIONS = ['NAc', 'DLS']
-REGION_COLOUR = {'NAc': 'g', 'DLS': 'orange'}
+YLIM = (-0.02, 0.21)
+XTICKS = [-0.4, 0.0, 1.0, 2.0]
+YTICKS = [0.00, 0.05, 0.10, 0.15, 0.20]
 
-# The animal the example traces come from. The other two contribute to the
-# summary only: dop86 to both fibres, dop88 to DLS alone, its NAc fibre
-# having given no usable signal.
-EXAMPLE_MOUSE = 'dop87'
+TIMECOURSE_PANELS = [
+    dict(panel='p', decoder='state_unweighted',
+         title="State Value (unweighted sum)"),
+    dict(panel='q', decoder='state_weighted',
+         title="State Value (weighted sum)"),
+]
 
-# The evoked response is the mean of the first second after stimulation minus
-# that trial's own pre-stimulation baseline. Defined on bin index rather than
-# on time because the displayed axis is offset by one bin from the PSTH's own
-# - see the CSV's header.
-RESPONSE_BINS = (10, 29)
-BASELINE_BINS = (0, 9)
+N_NEURONS = 20
 
-TRACE_YLIM = (-0.9, 3.5)
-SUMMARY_YLABEL = 'Evoked response\n(z-scored dF/F)'
+# --- the neuron-count panels, i and j --------------------------------------
+# CONFIRM: the bin each of these summarises. Bin 7 is what the Fig. 2 decoders
+# use, but relative value is cue-aligned over -0.5..0.5 while state value is
+# CS+-aligned over -0.5..2, so the same index is a different time in each.
+NEURON_COUNT_PANELS = [
+    dict(panel='i', decoder='relative_value', title="Relative Value",
+         time_bin=7),
+    dict(panel='j', decoder='state_value', title="State Value",
+         time_bin=5),
+]
 
-
-def apply_style():
-    """The figure style this panel pair uses."""
-    sns.set_theme(style="ticks", context="notebook")
-    installed = {f.name for f in font_manager.fontManager.ttflist}
-    for family in ("Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"):
-        if family in installed:
-            matplotlib.rcParams["font.sans-serif"] = [family]
-            break
-    else:
-        warnings.warn("no sans-serif font from the preferred list is installed")
-    matplotlib.rcParams["font.family"] = "sans-serif"
-    matplotlib.rcParams["pdf.fonttype"] = 42      # editable text in Illustrator
-    matplotlib.rcParams["ps.fonttype"] = 42
-
-
-def save_panel(fig, filename, save_dir=None):
-    """
-    Write one panel as a PDF, with the text left editable.
-
-    Args:
-        fig: The figure to write.
-        filename: Name including the extension.
-        save_dir: Destination. Defaults to `SAVE_DIR`, read at call time.
-    """
-    save_dir = Path(SAVE_DIR if save_dir is None else save_dir)
-    if not save_dir.is_absolute():
-        raise ValueError(
-            f"save_dir is relative ({save_dir}) - panels would land in the "
-            "working directory. On Linux a UNC path is not absolute.")
-    save_dir.mkdir(parents=True, exist_ok=True)
-    fig.savefig(save_dir / filename, bbox_inches="tight")
-    print(f"    wrote {save_dir / filename}")
-
-
-# %%
-# ============================================================================
-# Loading
-# ============================================================================
-def load_traces(path=TRACES):
-    """
-    The trace table, checked for the shape the rest of this script assumes.
-
-    Args:
-        path: The trace table, `extended_data_figure6_traces.csv`.
-
-    Returns:
-        Long table of `mouse`, `region`, `trial`, `bin`, `time`, `zdff`.
-    """
-    if not Path(path).exists():
-        raise FileNotFoundError(
-            f"{path} not found. It holds the z-scored traces this script "
-            "draws from - the recordings themselves are not needed.")
-    traces = pd.read_csv(path)
-
-    expected = {'mouse', 'region', 'trial', 'bin', 'time', 'zdff'}
-    missing = expected - set(traces.columns)
-    if missing:
-        raise ValueError(f"{path} is missing column(s): {sorted(missing)}")
-    # One `time` per `bin`, or the two ways of addressing a column disagree
-    # and the response window means something different per fibre.
-    if traces.groupby('bin')['time'].nunique().max() != 1:
-        raise ValueError(f"{path}: a bin carries more than one time")
-
-    fibres = traces.groupby(['region', 'mouse'])['trial'].nunique()
-    print(f"    {len(traces)} rows, {len(fibres)} fibre(s), "
-          f"{traces['bin'].nunique()} bins")
-    print(fibres.to_string())
-    return traces
-
-
-def psth_of(traces, mouse, region):
-    """
-    One fibre's PSTH as a trial x bin matrix, with the time axis.
-
-    Args:
-        traces: Output of `load_traces`.
-        mouse, region: Which fibre.
-
-    Returns:
-        `(binned, times)`: trials down, bins across, and the displayed time
-        of each bin.
-    """
-    fibre = traces.loc[(traces['mouse'] == mouse)
-                       & (traces['region'] == region)]
-    if fibre.empty:
-        raise KeyError(f"no traces for {mouse} {region}")
-    wide = fibre.pivot(index='trial', columns='bin', values='zdff')
-    times = (fibre.drop_duplicates('bin').sort_values('bin')['time']
-             .to_numpy())
-    return wide.to_numpy(), times
-
-
-def evoked_response(traces):
-    """
-    Each fibre's response: the post-stimulation window minus its baseline.
-
-    Taken per trial and then averaged, which is what the published summary
-    plots. NaN bins are ignored throughout - a bin stays NaN when no frame
-    fell in it.
-
-    Args:
-        traces: Output of `load_traces`.
-
-    Returns:
-        One row per fibre: `region`, `mouse`, `evoked_z`.
-    """
-    # Two groupby means rather than a per-trial `apply`: `mean` already
-    # skips NaN, so this is the same arithmetic without depending on
-    # `include_groups`, which only exists from pandas 2.2.
-    per_trial = ['region', 'mouse', 'trial']
-    response = (traces.loc[traces['bin'].between(*RESPONSE_BINS)]
-                .groupby(per_trial)['zdff'].mean())
-    baseline = (traces.loc[traces['bin'].between(*BASELINE_BINS)]
-                .groupby(per_trial)['zdff'].mean())
-    summary = ((response - baseline).groupby(['region', 'mouse']).mean()
-               .rename('evoked_z').reset_index())
-    # Published order: NAc first, then DLS.
-    summary['region'] = pd.Categorical(summary['region'], categories=REGIONS,
-                                       ordered=True)
-    return summary.sort_values(['region', 'mouse']).reset_index(drop=True)
-
-
-# %%
-# ============================================================================
-# Plotting
-# ============================================================================
-def plot_psth(binned, times, ax, color=None, alpha=1, linestyle=None,
-              plot_error=True):
-    """
-    Mean +/- s.e.m. across trials, against time.
-
-    Args:
-        binned: Trial x bin matrix, NaN where a bin was empty.
-        times: The displayed time of each bin.
-        ax: Axes to draw into.
-        color, alpha, linestyle: Passed to the line.
-        plot_error: Shade the standard error.
-
-    Returns:
-        The axes.
-    """
-    mean = np.nanmean(binned, axis=0)
-    ax.plot(times, mean, color=color, alpha=alpha, linestyle=linestyle)
-    if plot_error:
-        error = stats.sem(binned, nan_policy='omit')
-        ax.fill_between(times, mean - error, mean + error, color=color,
-                        alpha=alpha / 2, linewidth=0)
-    ax.set_xlabel('Time from stimulation (s)')
-    ax.set_ylabel('z-score dF/F')
-    return ax
+MIN_NEURONS = 40
+NEURON_XLIM = (10, 40)
+NEURON_XTICKS = [10, 20, 30, 40]
 
 
 # %%
@@ -212,50 +64,34 @@ def plot_psth(binned, times, ax, color=None, alpha=1, linestyle=None,
 # ============================================================================
 apply_style()
 
-print("\n#### ED Fig 6  trace table")
-traces = load_traces()
+for spec in TIMECOURSE_PANELS:
+    real, stats, _ = prepare_panel(
+        label=f"ED Fig 6{spec['panel']}  {spec['title']}",
+        decoder=spec['decoder'], n_neurons=N_NEURONS, regions=STRIATAL,
+        t0=T0, fisher=True, ranksum=False)
 
-
-# %%
-# ============================================================================
-# The example traces - one animal, both fibres
-# ============================================================================
-print(f"\n#### ED Fig 6  example traces ({EXAMPLE_MOUSE})")
-fig, ax = plt.subplots(figsize=(3.2, 2.6))
-for region in REGIONS:
-    binned, times = psth_of(traces, EXAMPLE_MOUSE, region)
-    print(f"    {region}: {binned.shape[0]} trains, "
-          f"peak of the mean {np.nanmax(np.nanmean(binned, axis=0)):.2f}")
-    plot_psth(binned, times, ax, color=REGION_COLOUR[region])
-
-ax.set_ylim(*TRACE_YLIM)
-ax.axvline(0, color='k', linestyle='--')
-ax.legend(handles=[mpatches.Patch(color=REGION_COLOUR[r], label=r)
-                   for r in REGIONS])
-sns.despine(ax=ax)
-save_panel(fig, 'figED6_example_traces.pdf')
-
+    fig, ax = plt.subplots(figsize=(3.0, 2.6))
+    plot_timecourse(real, STRIATAL, ax, xlim=XLIM, ylim=(-0.02, 0.16), xlabel=XLABEL,
+                    title=spec['title'], xticks=XTICKS, yticks=[0.00, 0.05, 0.10, 0.15])
+    save_panel(fig, f"figED6{spec['panel']}_{spec['decoder']}.pdf")
+    add_panel("Extended Data Fig. 6", spec['panel'], timecourse_source(real, XLIM))
 
 # %%
 # ============================================================================
-# The summary - every fibre
+# Run - i,j, R2 against neuron count
 # ============================================================================
-print("\n#### ED Fig 6  evoked response summary")
-summary = evoked_response(traces)
-print(summary.to_string(index=False))
+for spec in NEURON_COUNT_PANELS:
+    print(f"\n#### ED Fig 6{spec['panel']}  {spec['title']}")
+    real = load_neuron_count_panel(
+        DECODER_FOLDERS[spec['decoder']] / SUMMARY_FILE,
+        regions=STRIATAL, time_bin=spec['time_bin'],
+        min_neurons=MIN_NEURONS)
 
-fig, ax = plt.subplots(figsize=(2.0, 2.6))
-sns.barplot(data=summary, x='region', y='evoked_z', order=REGIONS,
-            hue='region', hue_order=REGIONS,
-            palette=[REGION_COLOUR[r] for r in REGIONS], errorbar='se',
-            legend=False, ax=ax)
-# One line per animal, joining its two fibres. dop88 contributed DLS only,
-# so it appears as a single point.
-sns.pointplot(data=summary, x='region', y='evoked_z', order=REGIONS,
-              hue='mouse', palette='Grays', legend=False, ax=ax)
-ax.set_ylabel(SUMMARY_YLABEL)
-ax.set_xlabel('')
-sns.despine(ax=ax)
-save_panel(fig, 'figED6_evoked_summary.pdf')
+    fig, ax = plt.subplots(figsize=(3.0, 2.6))
+    plot_r2_vs_neurons(real, STRIATAL, ax, xlim=NEURON_XLIM, ylim=YLIM,
+                       title=spec['title'], xticks=NEURON_XTICKS,
+                       yticks=YTICKS)
+    save_panel(fig, f"figED6{spec['panel']}_{spec['decoder']}_vs_neurons.pdf")
+    add_panel("Extended Data Fig. 6", spec['panel'], neuron_count_source(real, NEURON_XLIM))
 
 print("\nDone.")

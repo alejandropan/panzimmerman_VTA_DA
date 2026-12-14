@@ -9,3 +9,12 @@ __pycache__/
 /logs/
 Thumbs.db
 /exploratory/
+/source_data/
+/data/figure*/
+/data/extended_data_figure*/
+/data/stan_fits/
+/data/fits/
+/decoders_data/decoders_*/
+/Supplementary_Table_*.xlsx
+/decoding_above_null_stats.*
+~$*

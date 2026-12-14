@@ -2,7 +2,7 @@
 Posterior decision variables for all six models, written per session.
 
 Outputs land in each session's alf folder as `<prefix>_mean_<name>.npy` and
-`<prefix>_median_<name>.npy`. Extended Data Fig. 2b reads QFS_median_QR/QL and
+`<prefix>_median_<name>.npy`. Extended Data Fig. 1b reads QFS_median_QR/QL and
 REINFORCE/AC_median_reward; Fig. 1c,d read `<prefix>_median_choice_prediction`.
 
 Usage (interactive), or:

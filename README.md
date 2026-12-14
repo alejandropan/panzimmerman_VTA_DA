@@ -1,4 +1,4 @@
-# VTA dopamine neuron activity produces spatially organized stimulus and action value representations through conditioned reinforcement
+# VTA dopamine neuron activity produces stimulus and action value representations in striatum through conditioned reinforcement
 
 Analysis code for Pan-Vazquez, Zimmerman et al.
 
@@ -10,7 +10,7 @@ conda activate panzimmerman2026
 ```
 
 A second environment is needed only for the compute pipeline and for Extended
-Data Figure 11l, which fits a GLMM through R:
+Data Figure 9l, which fits a GLMM through R:
 
 ```
 conda env create -f environment-compute.yml
@@ -47,7 +47,7 @@ so the same file can be stepped through in VS Code or Spyder. There are no
 `main()` functions and no command-line arguments; the configuration is a block
 of constants at the top of each file.
 
-Each panel is written as a PDF to the repository root (`fig2k_…pdf`, `figED5a_…pdf`).
+Each panel is written as a PDF to the repository root (`fig2k_…pdf`, `figED4a_…pdf`).
 
 To draw every figure in one go:
 
@@ -57,26 +57,28 @@ python make_all_figures.py
 
 Each script runs in its own process and its console output is kept in
 `logs/`. The summary lists, per script, whether it finished and how many PDFs it
-wrote. A failure does not stop the rest. Extended Data Figure 11 runs last of the batch
+wrote. A failure does not stop the rest. Extended Data Figure 9 runs last of the batch
 and takes about fourteen minutes. Then `figure2a.py` opens, because it is
 interactive: it opens in the IBL environment (`panzimmerman2026-ibl`) as an
 IPython session with the 3D scene. Rotate it to the published view, run
 `mlab.savefig(str(SAVE_PATH), size=SAVE_SIZE)`, then `exit()`. It is skipped when
 that environment is not installed.
 
-## What runs from this repository
+## Data
 
-Every script listed in `PANELS.md` runs as cloned, without the raw recordings.
-They read:
+The processed data are on figshare (https://doi.org/10.6084/m9.figshare.35125936). Download the item and
+place its `data/` and `decoders_data/` folders in the repository root, merging
+them with the folders already there. Every script listed in `PANELS.md` then
+runs without the raw recordings. They read:
 
 - the decoder summaries in `decoders_data/` (Figures 2, 3 and 6, Extended Data
-  Figures 4, 5, 7 and 12);
-- the photometry traces in `extended_data_figure6_traces.csv` (Extended Data
-  Figure 6);
+  Figures 3, 4, 6 and 10);
+- the photometry traces in `extended_data_figure5_traces.csv` (Extended Data
+  Figure 5);
 - the tables, Stan fits and model-comparison artifacts in `data/` (Figures 1,
-  3k, 5 and 6, Extended Data Figures 2, 10 and 11).
+  3k, 5 and 6, Extended Data Figures 1, 8 and 9).
 
-The one exception is the GLMM in Extended Data Figure 11l, which is fitted with
+The one exception is the GLMM in Extended Data Figure 9l, which is fitted with
 lme4 through R and needs the compute environment above. Without it that cell
 prints a message and the rest of the figure is drawn.
 
@@ -113,7 +115,7 @@ figure does not require the full electrophysiology stack.
 
 ## Models
 
-`data/stan/` holds the six Stan models compared in Extended Data Figure 2a,
+`data/stan/` holds the six Stan models compared in Extended Data Figure 1a,
 unmodified, each with the script that launched its fit. The model numbering
 follows the paper.
 
@@ -127,12 +129,12 @@ reproduce them exactly.
 
 ## License
 
-The code and the derived tables, fits and decoder outputs in this repository are
-released under the MIT License (`LICENSE`). Third-party material keeps its own
+The code is released under the MIT License (`LICENSE`). The processed data on
+figshare are released under CC BY 4.0. Third-party material keeps its own
 terms: the Chon et al. 2019 striatal atlas files in
 `data_download/histology_files/`, and the raw recordings, which are served by the
 International Brain Laboratory on OpenAlyx under IBL's terms.
 
 ## Citation
 
-Please cite the paper.
+Please cite the paper. To cite the code, use its Zenodo DOI (https://doi.org/10.5281/zenodo.24548313).

@@ -54,6 +54,7 @@ SAVE_DIR = PAPER_DIR
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
 from ephys_alf_summary import alf, LASER_ONLY_ABB
+from source_data import add_panel
 from model_comparison_accu import (                                    
     load_data_reduced,
     make_stan_data_reduced,
@@ -117,8 +118,8 @@ BASELINE_MODEL = "QFS"
 
 # Y ticks read off the published panels, so re-rendered bars line up with the
 # existing Illustrator artwork. Both axes run from their lowest tick to 0.
-PANEL_C_YTICKS = [0.00, -0.01, -0.02, -0.03, -0.04, -0.05, -0.06]   # Delta LL
-PANEL_D_YTICKS = [0.0, -0.2, -0.4, -0.6, -0.8, -1.0, -1.2, -1.4]    # Delta accuracy (%)
+PANEL_C_YTICKS = [0.05, 0.00, -0.05, -0.10, -0.15, -0.20]   # Delta LL
+PANEL_D_YTICKS = [4, 2, 0, -2, -4, -6]    # Delta accuracy (%)
 
 # --- Parameter naming for Fig. 1j -------------------------------------------
 # Symbols
@@ -144,11 +145,11 @@ PARAM_LABELS = {
     "alphastay_ses": ALPHA_STAY,
     "alphaforgetting_ses": GAMMA_FORGET,
     "alphalaserforgetting_ses": GAMMA_FORGET,
-    # Parameters that appear only in models 2-5 (Extended Data Fig. 2e-h).
+    # Parameters that appear only in models 2-5 (Extended Data Fig. 1e-h).
     "laser_ses": "βLaser",
     "betalaserbase_ses": "βLaserBase",
     "dmlaser_ses": "βRewardLoss",
-    "dmwater_ses": "βRewardLoss", #dmwater naiming is legacy 
+    "dmwater_ses": "βRewardLoss", #dmwater naming is legacy 
     # from a previous task, that's why we are renaming it
     "laserstay_ses": "βRewardStay",
     "alphalaserstay_ses": "αStayReward",
@@ -344,29 +345,33 @@ def add_deltas_vs_baseline(model_summary, baseline=BASELINE_MODEL):
 # ============================================================================
 # Panel plotting functions
 # ============================================================================
-def plot_model_delta(ll_comparison, metric, ylabel, yticks, tick_format):
+def plot_model_delta(ax, ll_comparison, metric, ylabel, yticks, tick_format):
     """
     Fig. 1c,d - one model-comparison bar plot.
 
     Args:
+        ax: Axes to draw into.
         ll_comparison: Output of `add_deltas_vs_baseline`.
         metric: Column to plot, `delta_ll` or `delta_acc`.
         ylabel: Y-axis label.
         yticks: Y tick positions.
         tick_format: Printf-style format for the tick labels, e.g. "%.2f".
     """
-    fig, ax = plt.subplots(figsize=(2.2, 2.2))
     sns.barplot(
         data=ll_comparison, x="number", y=metric,
         order=[m["number"] for m in MODELS.values()],
-        errorbar="se", color=COLOR_BAR, ax=ax,
+        errorbar="se", color=COLOR_BAR, width=0.5, ax=ax,
     )
     style_error_bars(ax)
+    sns.stripplot(
+        data=ll_comparison, x="number", y=metric,
+        order=[m["number"] for m in MODELS.values()],
+        color=COLOR_MOUSE, size=2, jitter=0.12, alpha=0.6, ax=ax,
+    )
     ax.set_ylim(min(yticks), max(yticks))
-    plt.ylabel(ylabel)
-    plt.xlabel("Model")
-    sns.despine(ax=ax, offset=3)
-    ax.spines["left"].set_bounds(min(yticks), max(yticks))
+    ax.set_ylabel(ylabel)
+    ax.set_xlabel("Model")
+    sns.despine(ax=ax)
     ax.set_yticks(yticks)
     ax.set_yticklabels([tick_format % tick for tick in yticks])
 
@@ -468,6 +473,9 @@ def plot_return_rate(data, color):
         data: Trial table with `id`, `choice`, `outcome`, `probabilityLeft`
             and `tb` (trial within block) columns.
         color: Bar colour. Individual sessions are always drawn in black.
+
+    Returns:
+        The per-session return probabilities that were plotted.
     """
     # "Previous trial" must mean the previous trial in that session, so both
     # shifts happen on the full session, grouped by id, before any trimming.
@@ -500,6 +508,7 @@ def plot_return_rate(data, color):
     plt.xlabel("")
     plt.xticks([0, 1], ["After CS-", "After CS+"], rotation=45, ha="right")
     sns.despine()
+    return per_session
 
 
 def plot_transition(data, color):
@@ -510,6 +519,9 @@ def plot_transition(data, color):
     Args:
         data: Trial table with `id`, `probabilityLeft` and `choice` columns.
         color: Line colour.
+
+    Returns:
+        The per-session probabilities that were plotted, by trial from switch.
     """
     transition_data = align_to_block_switches(data)
 
@@ -541,6 +553,7 @@ def plot_transition(data, color):
     plt.ylabel("P(High Rew. Prob. Choice)")
     plt.xlabel("Trials from block switch")
     sns.despine()
+    return per_session
 
 
 def plot_params_reduced(saved_params, standata):
@@ -695,11 +708,17 @@ else:
     model_summary = compare_models(LASER_ONLY_ABB)
 ll_comparison = add_deltas_vs_baseline(model_summary)
 
-plot_model_delta(ll_comparison, "delta_ll", "Δ LL", PANEL_C_YTICKS, "%.2f")
-save_panel("fig1c_delta_loglikelihood.pdf")
-
-plot_model_delta(ll_comparison, "delta_acc", "Δ Accuracy (%)", PANEL_D_YTICKS, "%.1f")
-save_panel("fig1d_delta_accuracy.pdf")
+fig, (ax_c, ax_d) = plt.subplots(1, 2, figsize=(3.6, 2.6))
+plot_model_delta(ax_c, ll_comparison, "delta_ll", "Δ LL", PANEL_C_YTICKS, "%.2f")
+plot_model_delta(ax_d, ll_comparison, "delta_acc", "Δ Accuracy (%)", PANEL_D_YTICKS, "%.0f")
+save_panel("fig1cd_model_comparison.pdf")
+add_panel(
+    "Fig. 1", "c,d",
+    ll_comparison[["ses", "number", "model", "delta_ll", "delta_acc"]].rename(
+        columns={"ses": "session", "number": "model_number", "model": "model_name",
+                 "delta_ll": "delta_log_likelihood_per_choice",
+                 "delta_acc": "delta_accuracy_percentage_points"}),
+)
 
 
 # %%
@@ -726,13 +745,18 @@ save_panel("fig1f_example_session_action_values.pdf", tight=False)
 # ============================================================================
 fig, ax = plt.subplots(1, 2, figsize=(3.4, 2.6), sharey=True)
 plt.sca(ax[0])
-plot_return_rate(realdata, color=COLOR_BAR)
+mouse_return = plot_return_rate(realdata, color=COLOR_BAR)
 plt.title("Mouse")
 plt.sca(ax[1])
-plot_return_rate(sim_forgetting, color=COLOR_MODEL)
+model_return = plot_return_rate(sim_forgetting, color=COLOR_MODEL)
 plt.title("Model")
 plt.ylabel("")
 save_panel("fig1g_return_rate.pdf")
+add_panel(
+    "Fig. 1", "g",
+    pd.concat([mouse_return.assign(source="mouse"),
+               model_return.assign(source="model")]),
+)
 
 
 # %%
@@ -761,13 +785,15 @@ fulldf["deltaq_decile"] = pd.qcut(
 sim_forgetting["deltaq"] = sim_forgetting["QR"] - sim_forgetting["QL"]
 sim_forgetting["deltaq_decile"] = pd.qcut(sim_forgetting["deltaq"], 10, labels=np.arange(10))
 
+model_policy = sim_forgetting.groupby(["id", "deltaq_decile"])["choice"].mean().reset_index()
+mouse_policy = fulldf.groupby(["ses_id", "deltaq_decile"])["bchoice"].mean().reset_index()
 fig, ax = plt.subplots(figsize=(2.6, 2.6))
 sns.lineplot(
-    data=sim_forgetting.groupby(["id", "deltaq_decile"])["choice"].mean().reset_index(),
+    data=model_policy,
     x="deltaq_decile", y="choice", errorbar="se", color=COLOR_MODEL, label="Model",
 )
 sns.lineplot(
-    data=fulldf.groupby(["ses_id", "deltaq_decile"])["bchoice"].mean().reset_index(),
+    data=mouse_policy,
     x="deltaq_decile", y="bchoice", errorbar="se", color=COLOR_MOUSE, label="Mouse",
 )
 plt.ylabel("P(Right)")
@@ -777,6 +803,16 @@ plt.xticks([0, 4, 9], ["10", "50", "100"])
 plt.legend(frameon=False, loc="upper left")
 sns.despine()
 save_panel("fig1h_policy_vs_relative_value.pdf")
+add_panel(
+    "Fig. 1", "h",
+    pd.concat([
+        mouse_policy.rename(columns={"ses_id": "session", "bchoice": "p_right"})
+        .assign(source="mouse",
+                session=lambda d: [LASER_ONLY_ABB[i] for i in d["session"]]),
+        model_policy.rename(columns={"id": "session", "choice": "p_right"})
+        .assign(source="model"),
+    ]),
+)
 
 
 # %%
@@ -784,8 +820,8 @@ save_panel("fig1h_policy_vs_relative_value.pdf")
 # Fig. 1i - Block-switch calibration
 # ============================================================================
 fig, ax = plt.subplots(figsize=(3.0, 2.6))
-plot_transition(sim_forgetting, color=COLOR_MODEL)
-plot_transition(realdata, color=COLOR_MOUSE)
+model_switch = plot_transition(sim_forgetting, color=COLOR_MODEL)
+mouse_switch = plot_transition(realdata, color=COLOR_MOUSE)
 plt.legend(
     handles=[
         plt.Line2D([], [], color=COLOR_MODEL, label="Model"),
@@ -794,6 +830,13 @@ plt.legend(
     frameon=False, loc="lower right",
 )
 save_panel("fig1i_transition_plot.pdf")
+add_panel(
+    "Fig. 1", "i",
+    pd.concat([mouse_switch.assign(source="mouse"),
+               model_switch.assign(source="model")])
+    .query("@N_PRE_SWITCH_TRIALS * -1 <= t_w_block <= 25")
+    .rename(columns={"t_w_block": "trials_from_switch", "choice": "p_high_choice"}),
+)
 
 
 # %%
@@ -802,3 +845,7 @@ save_panel("fig1i_transition_plot.pdf")
 # ============================================================================
 params = plot_params_reduced(model_forgetting, standata)
 save_panel("fig1j_model_parameters.pdf")
+add_panel(
+    "Fig. 1", "j",
+    params.rename(columns={"name": "stan_parameter", "Mean": "posterior_mean"}),
+)

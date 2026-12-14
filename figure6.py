@@ -28,12 +28,14 @@ import seaborn as sns
 from figure6_data import (CYAN, EXAMPLE_SESSION, FS_LABEL, FS_LEGEND, GREY,
                           PAPER_DIR, RETURN_LABELS, RETURN_ORDER, VIOLET,
                           apply_style, bracket, load_pkl, load_recovery_data,
+                          PARAM_GROUPS, p_label,
                           paired_bar_panel, paired_performance, param_violins,
                           regression_panel, return_prob_wilcoxon,
                           run_manipulation_simulations, save_panel,
                           seqac_params_long, skip_perf_lmm, stars,
                           verify_grid)
 from ephys_alf_summary import alf
+from source_data import add_panel
 
 # %%
 # ============================================================================
@@ -197,6 +199,8 @@ fig, ax = plt.subplots(figsize=(1.3, 2.0))
 param_violins(params, ['Actor β & Bias'], [ax])
 ax.set_xlabel('Parameter', fontsize=FS_LABEL)
 save_panel(fig, 'fig6c_actor_weights.pdf')
+add_panel("Fig. 6", "c",
+          params[params['parameter'].isin(PARAM_GROUPS['Actor β & Bias'])])
 
 
 # %%
@@ -209,6 +213,9 @@ param_violins(params, ['Actor decay rates', 'Critic α'], axes)
 fig.supxlabel('Parameter', fontsize=FS_LABEL, y=-0.06)
 fig.subplots_adjust(wspace=0.7)
 save_panel(fig, 'fig6d_learning_rates.pdf')
+add_panel("Fig. 6", "d",
+          params[params['parameter'].isin(PARAM_GROUPS['Actor decay rates']
+                                          + PARAM_GROUPS['Critic α'])])
 
 
 # %%
@@ -247,6 +254,7 @@ ax.set_ylim(0, upper + 0.14)
 ax.set_ylabel('Return probability', fontsize=FS_LABEL)
 sns.despine(ax=ax)
 save_panel(fig, 'fig6e_return_probability.pdf')
+add_panel("Fig. 6", "e", returns.rename_axis("stan_session").reset_index())
 
 
 # %%
@@ -260,8 +268,7 @@ print(f"    slope={lmm['slope']:+.4f}  t={lmm['t']:+.3f}  p={lmm['p']:.3g}  "
       f"n={lmm['n']} sessions over {intact['mouse'].nunique()} mice  "
       f"converged={lmm['converged']}")
 
-annotation = (f"{stars(lmm['p'])}p={lmm['p']:.3f}" if lmm['p'] < 0.05
-              else f"p={lmm['p']:.3f}")
+annotation = p_label(lmm['p'])
 fig, ax = plt.subplots(figsize=(1.9, 2.0))
 regression_panel(ax, intact['reward_rate'], intact['skip_rate'],
                  point_color='k', line_color=CYAN,
@@ -269,6 +276,10 @@ regression_panel(ax, intact['reward_rate'], intact['skip_rate'],
                  ylabel='Fraction of CS+\ntrials w/o VTA stim',
                  annotation=annotation)
 save_panel(fig, 'fig6f_skipped_vs_cs_rate.pdf')
+add_panel("Fig. 6", "f",
+          intact[["session", "mouse", "reward_rate", "skip_rate"]].rename(
+              columns={"reward_rate": "fraction_trials_with_cs_plus",
+                       "skip_rate": "fraction_cs_plus_without_stim"}))
 
 
 # %%
@@ -286,5 +297,13 @@ w, p = paired_bar_panel(ax, with_cs, without_cs, ['w/ CS+', 'w/o CS+'],
 print(f"    Wilcoxon W={w:.1f}  p={p:.3g}  {stars(p)}")
 ax.set_title('No CS+\nmanipulation', fontsize=FS_LABEL)
 save_panel(fig, 'fig6g_no_cs_manipulation.pdf')
+performance = (sims['sim_mean']
+               .pivot(index='ms_i', columns='mode', values='performance')
+               [['intact', 'no_cs']].dropna()
+               .rename_axis(index='stan_session', columns=None)
+               .reset_index())
+add_panel("Fig. 6", "g",
+          performance.rename(columns={'intact': 'with_cs_plus',
+                                      'no_cs': 'without_cs_plus'}))
 
 print("\nDone.")

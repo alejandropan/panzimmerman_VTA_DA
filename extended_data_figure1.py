@@ -1,5 +1,5 @@
 """
-Extended Data Figure 2 - The Q-learning model parameters are recoverable, but the
+Extended Data Figure 1 - The Q-learning model parameters are recoverable, but the
 model's behavior is indistinguishable from that of REINFORCE and Actor-Critic models.
 
 Pan-Vazquez, Zimmerman et al. "VTA dopamine neuron activity produces spatially
@@ -90,6 +90,7 @@ print(f"panels will be written to {SAVE_DIR}")
 # a partial copy of the Subjects tree that existed only so a folder walk would
 # land on this subset - see the note in `confusion_matrix.py`.
 from ephys_alf_summary import LASER_ONLY_ABB                        # noqa: E402
+from source_data import add_panel                                   # noqa: E402
 
 # --- Figure style ------------------------------------------------------------
 # Same two knobs as figure1.py. Nothing below passes an explicit `fontsize=` or
@@ -329,7 +330,7 @@ def compute_dv_correlations(sessions):
         Array `[model_i, model_j, session]` of correlation coefficients, with
         NaN for any session whose files are missing.
     """
-    cache = PAPER_DIR / "data" / "extended_data_figure2" / "dv_correlations.npy"
+    cache = PAPER_DIR / "data" / "extended_data_figure1" / "dv_correlations.npy"
     if cache.exists():
         return np.load(cache)
     n = len(MODELS_3)
@@ -932,15 +933,16 @@ def save_panel(filename, directory=SAVE_DIR):
 
 # %%
 # ============================================================================
-# Fig. ED2a - PSIS-LOO model comparison
+# Fig. ED1a - PSIS-LOO model comparison
 # ============================================================================
 loo_comparison = pd.read_csv(LOO_COMPARISON_CSV, index_col="model")
 print(loo_comparison.round(2).to_string())
 
 plot_loo(loo_comparison)
-save_panel("figED2a_loo_comparison.pdf")
+save_panel("figED1a_loo_comparison.pdf")
+add_panel("Extended Data Fig. 1", "a", loo_comparison.reset_index())
 
-# The six-model version is Extended Data Figure 11's panel, and is the other CSV
+# The six-model version is Extended Data Figure 9's panel, and is the other CSV
 # compute_loo_comparison.py writes. `plot_loo` handles either size.
 # loo_all = pd.read_csv(LOO_DIR / "loo_comparison_6models.csv", index_col="model")
 # plot_loo(loo_all, xticks=None)
@@ -949,19 +951,34 @@ save_panel("figED2a_loo_comparison.pdf")
 
 # %%
 # ============================================================================
-# Fig. ED2b - Decision-variable similarity
+# Fig. ED1b - Decision-variable similarity
 # ============================================================================
 dv_corrs = compute_dv_correlations(LASER_ONLY_ABB)
 plot_dv_similarity(dv_corrs)
-save_panel("figED2b_decision_variable_similarity.pdf")
+save_panel("figED1b_decision_variable_similarity.pdf")
+dv_source = pd.DataFrame(
+    [{"model_i": MODELS_3[i], "model_j": MODELS_3[j], "session": session,
+      "r": dv_corrs[i, j, k]}
+     for i in range(len(MODELS_3)) for j in range(i)
+     for k, session in enumerate(LASER_ONLY_ABB)])
+add_panel("Extended Data Fig. 1", "b", dv_source)
 
 
 # %%
 # ============================================================================
-# Fig. ED2c - Model confusion
+# Fig. ED1c - Model confusion
 # ============================================================================
 plot_confusion()
-save_panel("figED2c_model_confusion.pdf")
+save_panel("figED1c_model_confusion.pdf")
+confusion_mean, confusion_sem = (np.asarray(m, dtype=float)
+                                 for m in load_confusion())
+add_panel("Extended Data Fig. 1", "c",
+          pd.DataFrame([{"generated_model": MODELS_3[i],
+                         "recovered_model": MODELS_3[j],
+                         "mean_log_likelihood_per_choice": confusion_mean[i, j],
+                         "sem": confusion_sem[i, j]}
+                        for i in range(len(MODELS_3))
+                        for j in range(len(MODELS_3))]))
 
 
 # %%
@@ -975,21 +992,23 @@ print(f"  slots: {REAL_SESSION_SLOTS}")
 
 # %%
 # ============================================================================
-# Fig. ED2d - Parameter recovery for Model 1
+# Fig. ED1d - Parameter recovery for Model 1
 # ============================================================================
 recovery = load_recovery_parameters(standata)
 plot_recovery(recovery)
-save_panel("figED2d_parameter_recovery.pdf")
+save_panel("figED1d_parameter_recovery.pdf")
+add_panel("Extended Data Fig. 1", "d", recovery)
 
 
 # %%
 # ============================================================================
-# Fig. ED2e-h - Parameter distributions for the discarded models
+# Fig. ED1e-h - Parameter distributions for the discarded models
 # ============================================================================
 param_data = {}
 for panel_letter in ("e", "f", "g", "h"):
     model = PARAM_PANELS[panel_letter]["model"]
     param_data[panel_letter] = plot_param_panel(panel_letter)
-    save_panel(f"figED2{panel_letter}_model{model}_parameters.pdf")
+    save_panel(f"figED1{panel_letter}_model{model}_parameters.pdf")
+    add_panel("Extended Data Fig. 1", panel_letter, param_data[panel_letter])
     print(f"panel {panel_letter} (model {model}): "
           f"{sorted(param_data[panel_letter]['symbol'].unique())}")
