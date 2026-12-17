@@ -137,4 +137,4 @@ International Brain Laboratory on OpenAlyx under IBL's terms.
 
 ## Citation
 
-Please cite the paper. To cite the code, use its Zenodo DOI (https://doi.org/10.5281/zenodo.24548313).
+Please cite the paper. To cite the code, use its Zenodo DOI 
