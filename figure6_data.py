@@ -126,6 +126,7 @@ FEEDBACK_CONSUMED_FILE = "_ibl_trials.feedbackTypeConsumed.npy"
 # ============================================================================
 RNG_SEED = 0
 N_REPS = 20              # stochastic repeats per session and mode
+MIN_SKIPPED_CS = 5       # skipped CS+ a session needs in ED Fig 9j
 EXT_TRIALS = 50000       # extended horizon, ED Fig 9n only
 BASELINE_TRIALS = 1000   # intact trials before the manipulation switches on
 WINDOW = 25              # rolling window for ED Fig 9n
@@ -388,12 +389,13 @@ def partial_corr(df, x, y, covars):
     return r, 2 * t_dist.sf(abs(t_stat), dof)
 
 
-def lick_detect_wilcoxon(mouse_df):
+def lick_detect_wilcoxon(mouse_df, minimum=MIN_SKIPPED_CS):
     """
     Paired Wilcoxon on the per-session mean predicted P(lick), skip vs collect.
 
     Args:
         mouse_df: Output of `load_mouse_sessions`.
+        minimum: Skipped CS+ trials a session needs.
 
     Returns:
         `(piv, result)`: the per-session table with columns 0 (skip) and 1
@@ -401,6 +403,8 @@ def lick_detect_wilcoxon(mouse_df):
     """
     cs_plus = (mouse_df[mouse_df['cs_plus'] == 1]
                .dropna(subset=['p_lick_tf', 'licked']).copy())
+    skipped = (cs_plus['licked'] == 0).groupby(cs_plus['id']).sum()
+    cs_plus = cs_plus[cs_plus['id'].isin(skipped.index[skipped >= minimum])]
     per = cs_plus.groupby(['id', 'licked'])['p_lick_tf'].mean().reset_index()
     piv = per.pivot(index='id', columns='licked', values='p_lick_tf')
     if not {0, 1}.issubset(set(piv.columns)):

@@ -19,9 +19,9 @@ import seaborn as sns
 from scipy.stats import gaussian_kde
 
 from figure5_data import (BLACK, CONDITION_LABELS, CYAN, RETURN_ORDER, GREY,
-                          MIN_UNCONSUMED_CS, apply_style,
-                          build_transition_data, cs_value_posteriors,
-                          load_behaviour, save_panel)
+                          apply_style, build_transition_data,
+                          cs_value_posteriors, load_behaviour, save_panel,
+                          sessions_with_enough_unconsumed)
 from source_data import add_panel
 
 # %%
@@ -57,13 +57,7 @@ print("\n#### ED Fig 8a  decision times by outcome")
 behaviour = load_behaviour()
 transition_data = build_transition_data(behaviour)
 
-# A session is drawn only where every condition rests on enough trials, which
-# for the two CS+ conditions means the uncollected one.
-after_uncollected = transition_data.loc[
-    (transition_data['after_cs_no_laser'] == 1)
-    & (transition_data['after_cs'] == 1)]
-enough = (after_uncollected.groupby('id')
-          .filter(lambda part: len(part) >= MIN_UNCONSUMED_CS)['id'].unique())
+enough = sessions_with_enough_unconsumed(transition_data)
 drawn = transition_data.loc[transition_data['id'].isin(enough)]
 print(f"    {len(enough)} of {transition_data.id.nunique()} sessions")
 
